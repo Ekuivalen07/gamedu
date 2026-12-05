@@ -1,0 +1,3789 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DUTCH DUNES · IT GRAND PRIX</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0c121e;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none;
+        }
+
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .font-cond {
+            font-family: "Arial Narrow", "Impact", "Segoe UI", system-ui, sans-serif;
+            letter-spacing: 0.03em;
+        }
+
+        .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            outline: none;
+        }
+
+        /* Cinematic Letterbox Bars */
+        .letterbox {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 62px;
+            background: #0c121e;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #lbTop {
+            top: 0;
+            justify-content: space-between;
+            padding: 0 28px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #lbBottom {
+            bottom: 0;
+            justify-content: center;
+            gap: 22px;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .lb-hide-top {
+            transform: translateY(-100%);
+            pointer-events: none;
+        }
+
+        .lb-hide-bot {
+            transform: translateY(100%);
+            pointer-events: none;
+        }
+
+        /* Title Screen Overlay */
+        #titleOverlay {
+            position: fixed;
+            inset: 62px 0 62px 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            pointer-events: none;
+            transition: opacity 0.55s ease;
+        }
+
+        #titleOverlay.hidden-ui {
+            display: none;
+            pointer-events: none;
+        }
+
+        #titleOverlay.fading {
+            opacity: 0;
+        }
+
+        .title-left {
+            height: 100%;
+            width: 58%;
+            min-width: 320px;
+            background: linear-gradient(90deg, rgba(10, 18, 30, 0.86) 0%, rgba(10, 18, 30, 0.56) 55%, rgba(10, 18, 30, 0) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 clamp(24px, 6vw, 84px);
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+            color: #f5c84c;
+            font-weight: 800;
+            font-size: 14px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        .main-title {
+            margin: 0;
+            font-size: clamp(46px, 7.2vw, 94px);
+            font-weight: 900;
+            line-height: 0.9;
+            color: #ffffff;
+            text-transform: uppercase;
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+        }
+
+        .gold-bar {
+            width: 68px;
+            height: 4px;
+            background: #f5c84c;
+            border-radius: 99px;
+            margin: 22px 0 26px;
+            box-shadow: 0 0 14px rgba(245, 200, 76, 0.65);
+        }
+
+        .stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 22px 32px;
+        }
+
+        .stat-item {
+            border-left: 2px solid rgba(255, 255, 255, 0.55);
+            padding-left: 14px;
+        }
+
+        .stat-item.gold {
+            border-left-color: #f5c84c;
+        }
+
+        .stat-val {
+            font-size: clamp(24px, 3vw, 36px);
+            font-weight: 900;
+            line-height: 1;
+            color: #fff;
+        }
+
+        .stat-item.gold .stat-val {
+            color: #f5c84c;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .title-right {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-right: 4vw;
+        }
+
+        #titleTrackMap {
+            width: min(360px, 34vw);
+            height: auto;
+        }
+
+        @media (max-width: 760px) {
+            .title-right {
+                display: none;
+            }
+
+            .title-left {
+                width: 100%;
+            }
+
+            #lbBottom {
+                gap: 10px;
+            }
+
+            .prompt-btn {
+                padding: 6px 12px;
+                font-size: 13px;
+            }
+        }
+
+        /* Bottom Prompt Buttons */
+        .prompt-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: #f8fafc;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.15s ease;
+        }
+
+        .prompt-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .prompt-btn:active {
+            transform: scale(0.97);
+        }
+
+        .badge-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .badge-b {
+            background: #e11d48;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(225, 29, 72, 0.65);
+        }
+
+        .badge-a {
+            background: #22c55e;
+            color: #052e16;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.7);
+        }
+
+        .badge-m {
+            background: #22d3ee;
+            color: #083344;
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
+        }
+
+        /* Glass Panels */
+        .glass {
+            background: rgba(11, 18, 30, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(6, 10, 18, 0.78);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 540px;
+            border-radius: 24px;
+            padding: 24px 26px;
+            color: #f8fafc;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal-card.wide {
+            max-width: 680px;
+        }
+
+        .section-lbl {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin: 14px 0 8px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .opt-btn {
+            padding: 9px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.14s ease;
+        }
+
+        .opt-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+            color: #fff;
+        }
+
+        .opt-btn.active {
+            background: #f5c84c;
+            color: #0c121e;
+            border-color: #f5c84c;
+            box-shadow: 0 0 14px rgba(245, 200, 76, 0.35);
+        }
+
+        .livery-btn.active {
+            background: rgba(30, 41, 59, 0.95);
+            color: #fff;
+            border-color: #f5c84c;
+        }
+
+        .swatch {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .primary-btn {
+            padding: 12px 22px;
+            border-radius: 14px;
+            border: none;
+            background: #f5c84c;
+            color: #0c121e;
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            background: #fde047;
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .cyan-btn {
+            padding: 12px 22px;
+            border-radius: 14px;
+            border: none;
+            background: #22d3ee;
+            color: #083344;
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity 0.15s ease, background 0.15s ease;
+        }
+
+        .cyan-btn:hover:not(:disabled) {
+            background: #67e8f9;
+        }
+
+        .cyan-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            padding: 11px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(30, 41, 59, 0.85);
+            color: #e2e8f0;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .secondary-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+        }
+
+        .danger-btn {
+            padding: 11px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            background: rgba(136, 19, 55, 0.45);
+            color: #fda4af;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .danger-btn:hover {
+            background: rgba(190, 18, 60, 0.65);
+            color: #fff;
+        }
+
+        /* Multiplayer Inputs & Lobby Styles */
+        .mp-input {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(15, 23, 42, 0.92);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .mp-input:focus {
+            border-color: #22d3ee;
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22);
+        }
+
+        .mp-code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 16px;
+            background: rgba(8, 51, 68, 0.45);
+            border: 1.5px solid rgba(34, 211, 238, 0.5);
+            margin: 12px 0;
+        }
+
+        .mp-code-val {
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: 0.22em;
+            color: #67e8f9;
+            text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+        }
+
+        .mp-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 13px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mp-slot.filled {
+            border-color: rgba(34, 211, 238, 0.4);
+            background: rgba(15, 23, 42, 0.96);
+        }
+
+        .mp-slot.me {
+            border-color: rgba(245, 200, 76, 0.65);
+            background: rgba(245, 200, 76, 0.08);
+        }
+
+        .mp-badge {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .mp-badge.host {
+            background: rgba(245, 200, 76, 0.2);
+            color: #f5c84c;
+            border: 1px solid rgba(245, 200, 76, 0.5);
+        }
+
+        .mp-badge.ready {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.5);
+        }
+
+        .mp-err {
+            display: none;
+            margin-top: 10px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: rgba(225, 29, 72, 0.18);
+            border: 1px solid rgba(244, 63, 94, 0.5);
+            color: #fda4af;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .mp-err.open {
+            display: block;
+        }
+
+        /* Speed Lines & Damage Vignette */
+        #speedLines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 14;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(34, 211, 238, 0.22) 0deg 1.1deg, transparent 1.1deg 8.5deg);
+            mask-image: radial-gradient(circle at center, transparent 46%, black 90%);
+            -webkit-mask-image: radial-gradient(circle at center, transparent 46%, black 90%);
+        }
+
+        #speedLines.active {
+            opacity: 1;
+            animation: spinLines 0.55s linear infinite;
+        }
+
+        #speedLines.super {
+            background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(250, 204, 21, 0.3) 0deg 1.3deg, transparent 1.3deg 7.5deg);
+        }
+
+        @keyframes spinLines {
+            0% {
+                transform: scale(1.06) rotate(0deg);
+            }
+
+            100% {
+                transform: scale(1.06) rotate(12deg);
+            }
+        }
+
+        #damageVignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 13;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            background: radial-gradient(circle at center, transparent 50%, rgba(239, 68, 68, 0.48) 100%);
+        }
+
+        #damageVignette.active {
+            opacity: 1;
+        }
+
+        /* F1 5-Red-Lights Gantry */
+        #startLights {
+            position: fixed;
+            top: 54px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 35;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        #startLights.open {
+            display: flex;
+        }
+
+        .lights-box {
+            display: flex;
+            gap: 12px;
+            padding: 14px 22px;
+            border-radius: 18px;
+        }
+
+        .s-light {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 3px solid #334155;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+        }
+
+        .s-light.lit {
+            background: #ef4444;
+            border-color: #fca5a5;
+            box-shadow: 0 0 20px #ef4444, inset 0 0 8px #fff;
+        }
+
+        .s-light.go {
+            background: #22c55e;
+            border-color: #86efac;
+            box-shadow: 0 0 24px #22c55e, inset 0 0 8px #fff;
+        }
+
+        #startLightsText {
+            margin-top: 8px;
+            font-size: 20px;
+            font-weight: 900;
+            color: #f5c84c;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Broadcast In-Race HUD */
+        #raceHud {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            display: none;
+        }
+
+        #raceHud.open {
+            display: block;
+        }
+
+        .hud-tl {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            width: 224px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-card {
+            border-radius: 16px;
+            padding: 11px 13px;
+        }
+
+        .pos-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .pos-big {
+            font-size: 36px;
+            font-weight: 900;
+            line-height: 1;
+            color: #f5c84c;
+        }
+
+        .lap-big {
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1;
+            color: #fff;
+        }
+
+        .sub-small {
+            font-size: 13px;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .tiny-lbl {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.15em;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+
+        .quiz-strip {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .tower-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 6px;
+            border-radius: 7px;
+            font-size: 11px;
+        }
+
+        .tower-row.me {
+            background: rgba(245, 200, 76, 0.2);
+            border: 1px solid rgba(245, 200, 76, 0.55);
+            color: #f5c84c;
+            font-weight: 800;
+        }
+
+        .tower-row.remote-p {
+            background: rgba(34, 211, 238, 0.16);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            color: #67e8f9;
+            font-weight: 800;
+        }
+
+        .hud-tr {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .hud-tr-bar {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(11, 18, 30, 0.82);
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        #mpRoomPill {
+            display: none;
+            padding: 6px 11px;
+            border-radius: 11px;
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            background: rgba(8, 51, 68, 0.78);
+            color: #67e8f9;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+        }
+
+        #mpRoomPill.open {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Center Broadcast Notification */
+        #centerToast {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 80;
+            display: none;
+            min-width: 240px;
+            max-width: 90vw;
+            padding: 10px 20px;
+            border-radius: 16px;
+            text-align: center;
+            border: 2px solid #22d3ee;
+            pointer-events: none;
+        }
+
+        #centerToast.open {
+            display: block;
+        }
+
+        #toastTitle {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        #toastSub {
+            font-size: 12px;
+            color: #e2e8f0;
+            margin-top: 2px;
+        }
+
+        /* Bottom-Right GT3 Digital Tachometer */
+        .hud-br {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        #statusPill {
+            display: none;
+            width: 226px;
+            padding: 8px 12px;
+            border-radius: 12px;
+        }
+
+        #statusPill.open {
+            display: block;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            background: #22d3ee;
+        }
+
+        #slipBadge {
+            display: none;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.22);
+            border: 1px solid #38bdf8;
+            color: #7dd3fc;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+        }
+
+        #slipBadge.open {
+            display: inline-block;
+        }
+
+        .tacho-card {
+            width: 236px;
+            border-radius: 18px;
+            padding: 12px 14px;
+        }
+
+        .rpm-bar {
+            display: flex;
+            gap: 3px;
+            height: 7px;
+            margin-bottom: 10px;
+        }
+
+        .rpm-seg {
+            flex: 1;
+            border-radius: 2px;
+            background: #1e293b;
+        }
+
+        .tacho-body {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tires-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 12px);
+            gap: 4px;
+        }
+
+        .tire-box {
+            width: 12px;
+            height: 20px;
+            border-radius: 3px;
+            background: #10b981;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .speed-big {
+            font-size: 44px;
+            font-weight: 900;
+            line-height: 0.95;
+            color: #fff;
+            text-align: right;
+        }
+
+        .gear-box {
+            width: 40px;
+            height: 48px;
+            border-radius: 11px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gear-num {
+            font-size: 24px;
+            font-weight: 900;
+            color: #f5c84c;
+            line-height: 1;
+        }
+
+        /* Bottom-Center IT Quiz Panel */
+        #quizPanel {
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            width: min(600px, calc(100vw - 24px));
+            z-index: 45;
+            display: none;
+            border-radius: 22px;
+            padding: 16px 18px;
+            border: 1.5px solid rgba(34, 211, 238, 0.55);
+            pointer-events: auto;
+        }
+
+        #quizPanel.open {
+            display: block;
+        }
+
+        .quiz-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .cat-badge {
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(6, 182, 212, 0.2);
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            color: #67e8f9;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+        }
+
+        .quiz-q {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.38;
+            margin: 10px 0 12px;
+        }
+
+        .quiz-opts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        @media (max-width: 560px) {
+            .quiz-opts {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .q-opt-btn {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #f1f5f9;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .q-opt-btn:hover {
+            background: rgba(34, 211, 238, 0.18);
+            border-color: #22d3ee;
+            transform: translateY(-1px);
+        }
+
+        .q-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            flex-shrink: 0;
+            background: rgba(34, 211, 238, 0.18);
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            color: #67e8f9;
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Touch Controls */
+        #touchControls {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            z-index: 25;
+            display: none;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        #touchControls.open {
+            display: flex;
+        }
+
+        .t-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .t-btn.pressed {
+            background: rgba(245, 200, 76, 0.75);
+            color: #0c121e;
+            border-color: #f5c84c;
+        }
+
+        /* Post-Race Report Scrollable Missed List & MP Standings */
+        .missed-list {
+            max-height: 155px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+            padding-right: 4px;
+        }
+
+        .missed-item {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            text-align: left;
+        }
+
+        .mp-standings-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .mp-standings-table th {
+            text-align: left;
+            color: #94a3b8;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mp-standings-table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .mp-standings-table tr.me-row {
+            background: rgba(245, 200, 76, 0.12);
+            color: #f5c84c;
+            font-weight: 800;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gameCanvas" tabindex="0"></canvas>
+    <div id="speedLines"></div>
+    <div id="damageVignette"></div>
+
+    <!-- CINEMATIC LETTERBOX TOP -->
+    <div id="lbTop" class="letterbox">
+        <div
+            style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:0.18em;color:#94a3b8;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#f5c84c;display:inline-block;"></span>
+            IT GRAND PRIX · ULTRA-HD EDITION
+        </div>
+        <div id="topSoundLbl" style="font-size:12px;font-weight:700;color:#94a3b8;">🔊 SOUND ON</div>
+    </div>
+
+    <!-- TITLE SCREEN OVERLAY -->
+    <div id="titleOverlay">
+        <div class="title-left">
+            <div class="eyebrow font-cond">
+                <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+                    <rect x="0" y="0" width="5.5" height="5.3" fill="#f5c84c" />
+                    <rect x="11" y="0" width="5.5" height="5.3" fill="#f5c84c" />
+                    <rect x="5.5" y="5.3" width="5.5" height="5.3" fill="#f5c84c" />
+                    <rect x="16.5" y="5.3" width="5.5" height="5.3" fill="#f5c84c" />
+                    <rect x="0" y="10.6" width="5.5" height="5.3" fill="#f5c84c" />
+                    <rect x="11" y="10.6" width="5.5" height="5.3" fill="#f5c84c" />
+                </svg>
+                SEASIDE DUNES
+            </div>
+            <h1 class="main-title font-cond">DUTCH DUNES</h1>
+            <div class="gold-bar"></div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-val font-cond">25</div>
+                    <div class="stat-lbl">LAPS</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val font-cond">P22</div>
+                    <div class="stat-lbl">YOUR GRID</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val font-cond">22</div>
+                    <div class="stat-lbl">DRIVERS</div>
+                </div>
+                <div class="stat-item gold">
+                    <div class="stat-val font-cond">75</div>
+                    <div class="stat-lbl">IT QUIZ</div>
+                </div>
+            </div>
+        </div>
+        <div class="title-right">
+            <canvas id="titleTrackMap" width="360" height="300"></canvas>
+        </div>
+    </div>
+
+    <!-- CINEMATIC LETTERBOX BOTTOM -->
+    <div id="lbBottom" class="letterbox">
+        <button id="btnSetup" class="prompt-btn"><span class="badge-circle badge-b">B</span><span>Setup</span></button>
+        <button id="btnMultiplayer" class="prompt-btn"><span class="badge-circle badge-m">M</span><span
+                style="color:#67e8f9;">Multiplayer</span></button>
+        <button id="btnStart" class="prompt-btn"><span class="badge-circle badge-a">A</span><span
+                style="color:#f5c84c;">Start race</span></button>
+    </div>
+
+    <!-- SETUP MODAL -->
+    <div id="setupModal" class="modal-backdrop">
+        <div class="modal-card glass">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <div>
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.2em;color:#f5c84c;">RACE CONFIGURATION
+                    </div>
+                    <div class="font-cond" style="font-size:28px;font-weight:900;">DUTCH DUNES SETUP</div>
+                </div>
+                <button id="closeSetupBtn" class="icon-btn">✕</button>
+            </div>
+
+            <div class="section-lbl">Car Livery (6 GT3 Themes)</div>
+            <div id="liveryPicker" class="grid-3"></div>
+
+            <div class="section-lbl">AI Difficulty</div>
+            <div id="diffPicker" class="grid-3">
+                <button class="opt-btn" data-val="AMATEUR">AMATEUR</button>
+                <button class="opt-btn active" data-val="PRO">PRO</button>
+                <button class="opt-btn" data-val="ACE">ACE</button>
+            </div>
+
+            <div class="section-lbl">Track Atmosphere</div>
+            <div id="atmoPicker" class="grid-3">
+                <button class="opt-btn active" data-val="SUNNY">☀ SUNNY</button>
+                <button class="opt-btn" data-val="SUNSET">🌅 SUNSET</button>
+                <button class="opt-btn" data-val="DUSK">🌙 DUSK</button>
+            </div>
+
+            <div class="section-lbl">Steering Assist</div>
+            <div id="assistPicker" class="grid-3">
+                <button class="opt-btn" data-val="LOW">LOW</button>
+                <button class="opt-btn active" data-val="MEDIUM">MEDIUM</button>
+                <button class="opt-btn" data-val="HIGH">HIGH</button>
+            </div>
+
+            <div class="grid-2" style="margin-top:14px;">
+                <button id="toggleAutoGasBtn" class="opt-btn">Gas Otomatis: OFF</button>
+                <button id="toggleSoundBtn" class="opt-btn active">🔊 Sound: ON</button>
+            </div>
+
+            <div
+                style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);font-size:11.5px;color:#94a3b8;">
+                <span><b style="color:#fff;">WASD / Panah</b> Stir · <b style="color:#fff;">SPACE</b> Drift · <b
+                        style="color:#fff;">R</b> Reset · <b style="color:#22d3ee;">1–4</b> Kuis</span>
+                <button id="saveSetupBtn" class="primary-btn" style="padding:9px 18px;font-size:13px;">SIMPAN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MULTIPLAYER ROOM MODAL -->
+    <div id="mpModal" class="modal-backdrop">
+        <div class="modal-card glass" style="border-color:rgba(34,211,238,0.4);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <div>
+                    <div style="font-size:11px;font-weight:800;letter-spacing:0.2em;color:#22d3ee;">ONLINE MULTIPLAYER ·
+                        2–4 PLAYERS</div>
+                    <div class="font-cond" style="font-size:28px;font-weight:900;">ROOM BALAPAN</div>
+                </div>
+                <button id="closeMpBtn" class="icon-btn">✕</button>
+            </div>
+
+            <!-- STEP 1: ENTRY VIEW (Create / Join) -->
+            <div id="mpEntryView">
+                <div class="grid-2" style="margin-top:10px;">
+                    <div>
+                        <div class="section-lbl" style="margin-top:4px;">Nickname Pembalap</div>
+                        <input id="mpNameInput" class="mp-input" type="text" maxlength="14" placeholder="RACER99">
+                    </div>
+                    <div>
+                        <div class="section-lbl" style="margin-top:4px;">Tag 3 Huruf</div>
+                        <input id="mpTagInput" class="mp-input font-mono" type="text" maxlength="3" placeholder="RAC"
+                            style="text-transform:uppercase;">
+                    </div>
+                </div>
+
+                <div class="section-lbl">Pilih Livery GT3</div>
+                <div id="mpLiveryPicker" class="grid-3"></div>
+
+                <div
+                    style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:12px;">
+                    <button id="mpCreateBtn" class="cyan-btn" style="width:100%;">+ BUAT ROOM BARU (HOST)</button>
+
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
+                        <span style="font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.12em;">ATAU GABUNG
+                            ROOM</span>
+                        <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
+                    </div>
+
+                    <div style="display:flex;gap:8px;">
+                        <input id="mpJoinCodeInput" class="mp-input font-mono" type="text" maxlength="5"
+                            placeholder="KODE 5 KARAKTER (Cth: DN4K8)"
+                            style="text-transform:uppercase;letter-spacing:0.14em;text-align:center;">
+                        <button id="mpJoinBtn" class="primary-btn"
+                            style="white-space:nowrap;padding:11px 20px;">GABUNG</button>
+                    </div>
+                </div>
+
+                <div id="mpErrorBox" class="mp-err"></div>
+                <div id="mpConnStatus" style="margin-top:10px;font-size:11px;color:#94a3b8;text-align:center;">
+                    Menghubungkan ke server balapan...</div>
+            </div>
+
+            <!-- STEP 2: LOBBY WAITING VIEW -->
+            <div id="mpLobbyView" style="display:none;">
+                <div class="mp-code-box">
+                    <div>
+                        <div class="tiny-lbl" style="color:#67e8f9;">KODE ROOM (BAGIKAN KE TEMAN)</div>
+                        <div id="mpLobbyCode" class="mp-code-val font-mono">-----</div>
+                    </div>
+                    <button id="mpCopyCodeBtn" class="secondary-btn"
+                        style="border-color:rgba(34,211,238,0.5);color:#67e8f9;">📋 SALIN KODE</button>
+                </div>
+
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">
+                    <span id="mpRoomSettingsLbl">AI: PRO · Cuaca: SUNNY</span>
+                    <span id="mpGridInfoLbl" style="color:#f5c84c;font-weight:700;">1 Pemain + 21 AI = 22 Mobil</span>
+                </div>
+
+                <div class="section-lbl" style="margin-top:6px;">Daftar Pembalap (Maks 4 Player)</div>
+                <div id="mpSlotsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+
+                <div id="mpLobbyHostArea" style="margin-top:16px;display:none;">
+                    <button id="mpStartRaceBtn" class="primary-btn" style="width:100%;" disabled>MULAI BALAPAN
+                        🏁</button>
+                    <div id="mpHostHint" style="font-size:11.5px;color:#f5c84c;text-align:center;margin-top:6px;">
+                        Minimal 2 pemain untuk mulai balapan.</div>
+                </div>
+
+                <div id="mpLobbyGuestArea"
+                    style="margin-top:16px;display:none;text-align:center;padding:12px;border-radius:12px;background:rgba(15,23,42,0.8);border:1px solid rgba(34,211,238,0.25);">
+                    <div style="font-size:13px;font-weight:800;color:#67e8f9;">⏳ Menunggu Host memulai balapan...</div>
+                </div>
+
+                <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+                    <button id="mpLeaveBtn" class="danger-btn" style="width:100%;">KELUAR ROOM</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5-RED-LIGHTS START GANTRY -->
+    <div id="startLights">
+        <div class="lights-box glass">
+            <div class="s-light" id="sl1"></div>
+            <div class="s-light" id="sl2"></div>
+            <div class="s-light" id="sl3"></div>
+            <div class="s-light" id="sl4"></div>
+            <div class="s-light" id="sl5"></div>
+        </div>
+        <div id="startLightsText" class="font-cond">HOLD ON THE GRID</div>
+    </div>
+
+    <!-- IN-RACE BROADCAST HUD -->
+    <div id="raceHud">
+        <!-- Top-Left Tower -->
+        <div class="hud-tl">
+            <div class="hud-card glass" style="border-left:4px solid #f5c84c;">
+                <div class="pos-row">
+                    <div>
+                        <div class="tiny-lbl">Position</div>
+                        <div class="pos-big font-cond">P<span id="hudPos">22</span><span class="sub-small">/22</span>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="tiny-lbl">Lap</div>
+                        <div class="lap-big font-cond"><span id="hudLap">1</span><span class="sub-small">/25</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="quiz-strip font-mono">
+                    <span style="color:#67e8f9;">QUIZ <span id="hudQuizDone">0</span>/75</span>
+                    <span style="color:#34d399;"><span id="hudQuizOk">0</span>✓</span>
+                    <span id="hudStreak" style="color:#f5c84c;">0 🔥</span>
+                </div>
+            </div>
+
+            <div class="hud-card glass" style="padding:9px 10px;">
+                <div
+                    style="display:flex;justify-content:space-between;padding:0 5px 5px;font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase;">
+                    <span>Driver</span><span>Interval</span>
+                </div>
+                <div id="leaderboardTower" class="font-mono" style="display:flex;flex-direction:column;gap:3px;"></div>
+            </div>
+        </div>
+
+        <!-- Top-Right Minimap & Controls -->
+        <div class="hud-tr">
+            <div class="hud-tr-bar">
+                <div id="mpRoomPill" class="font-mono">
+                    <span
+                        style="width:7px;height:7px;border-radius:50%;background:#22d3ee;display:inline-block;"></span>
+                    <span id="mpRoomPillText">ROOM: ----- · 2P</span>
+                </div>
+                <div class="glass" style="padding:5px 11px;border-radius:11px;text-align:right;">
+                    <div class="tiny-lbl">Lap Time</div>
+                    <div id="hudLapTime" class="font-mono" style="font-size:13px;font-weight:800;">0:00.000</div>
+                </div>
+                <button id="hudMuteBtn" class="icon-btn" title="Mute">🔊</button>
+                <button id="hudPauseBtn" class="icon-btn" title="Pause (P)">⏸</button>
+            </div>
+            <div class="glass" style="padding:7px;border-radius:14px;">
+                <canvas id="minimapCanvas" width="166" height="124" style="display:block;border-radius:8px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Center Toast -->
+        <div id="centerToast" class="glass">
+            <div id="toastTitle" class="font-cond"></div>
+            <div id="toastSub"></div>
+        </div>
+
+        <!-- Bottom-Right GT3 Tachometer -->
+        <div class="hud-br">
+            <div id="slipBadge" class="font-cond">⚡ SLIPSTREAM +6%</div>
+            <div id="statusPill" class="glass">
+                <div
+                    style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;letter-spacing:0.06em;">
+                    <span id="statusLbl">⚡ NITRO OVERDRIVE</span>
+                    <span id="statusSec" class="font-mono">2.6s</span>
+                </div>
+                <div class="bar-track">
+                    <div id="statusFill" class="bar-fill"></div>
+                </div>
+            </div>
+            <div class="tacho-card glass">
+                <div id="rpmBar" class="rpm-bar"></div>
+                <div class="tacho-body">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="tires-grid">
+                            <div id="tFL" class="tire-box"></div>
+                            <div id="tFR" class="tire-box"></div>
+                            <div id="tRL" class="tire-box"></div>
+                            <div id="tRR" class="tire-box"></div>
+                        </div>
+                        <div>
+                            <div class="tiny-lbl">Tires</div>
+                            <div id="tireTempLbl" class="font-mono"
+                                style="font-size:11px;font-weight:800;color:#34d399;">84°C</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:10px;">
+                        <div>
+                            <div id="hudSpeed" class="speed-big font-cond">0</div>
+                            <div class="tiny-lbl" style="text-align:right;">KM/H</div>
+                        </div>
+                        <div class="gear-box">
+                            <span style="font-size:8px;font-weight:800;color:#94a3b8;">GEAR</span>
+                            <span id="hudGear" class="gear-num font-cond">1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Touch Controls -->
+        <div id="touchControls">
+            <button id="tLeft" class="t-btn">◀</button>
+            <button id="tRight" class="t-btn">▶</button>
+            <button id="tGas" class="t-btn" style="background:rgba(16,185,129,0.55);">GAS</button>
+            <button id="tBrake" class="t-btn" style="background:rgba(225,29,72,0.55);">REM</button>
+        </div>
+    </div>
+
+    <!-- TACTICAL SLOW-MOTION / AUTO-PILOT IT QUIZ PANEL -->
+    <div id="quizPanel" class="glass">
+        <div class="quiz-head">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span id="quizCat" class="cat-badge">WEB DEV</span>
+                <span id="quizAutoPilotBadge" style="font-size:11px;font-weight:700;color:#34d399;">● AUTO-PILOT
+                    ASSIST</span>
+            </div>
+            <span id="quizMeta" class="font-cond" style="font-size:13px;font-weight:800;color:#f5c84c;">QUIZ 1/75 · LAP
+                1</span>
+        </div>
+        <div class="bar-track" style="height:7px;">
+            <div id="quizTimerFill" class="bar-fill" style="background:linear-gradient(90deg,#22d3ee,#f5c84c);"></div>
+        </div>
+        <div id="quizQuestion" class="quiz-q">Pertanyaan IT...</div>
+        <div id="quizOpts" class="quiz-opts"></div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pauseModal" class="modal-backdrop">
+        <div class="modal-card glass" style="max-width:360px;text-align:center;">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.2em;color:#f5c84c;">DUTCH DUNES · IT GP</div>
+            <div class="font-cond" style="font-size:38px;font-weight:900;margin:4px 0 6px;">RACE PAUSED</div>
+            <p id="pauseDesc" style="font-size:12px;color:#94a3b8;margin:0 0 18px;">Tekan P atau ESC untuk melanjutkan
+                balapan.</p>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+                <button id="resumeBtn" class="primary-btn">RESUME RACE</button>
+                <button id="finishReportBtn" class="secondary-btn"
+                    style="border-color:rgba(34,211,238,0.5);color:#67e8f9;">FINISH & VIEW REPORT</button>
+                <button id="restartBtn" class="secondary-btn">RESTART RACE</button>
+                <button id="backTitleBtn" class="secondary-btn" style="color:#94a3b8;">BACK TO TITLE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POST-RACE & IT MASTERY REPORT MODAL -->
+    <div id="reportModal" class="modal-backdrop">
+        <div class="modal-card wide glass" style="text-align:center;border-color:rgba(245,200,76,0.4);">
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.22em;color:#22d3ee;">CHECKERED FLAG · DUTCH
+                DUNES</div>
+            <div id="repTitle" class="font-cond"
+                style="font-size:48px;font-weight:900;color:#f5c84c;margin:2px 0 14px;">FINISHED P1!</div>
+
+            <!-- MULTIPLAYER STANDINGS SECTION (Shown only in Multiplayer Mode) -->
+            <div id="mpReportSection" class="glass"
+                style="display:none;border-radius:16px;padding:12px 14px;text-align:left;margin-bottom:12px;border-color:rgba(34,211,238,0.4);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div class="tiny-lbl" style="color:#67e8f9;">🏆 Klasemen Pemain (Multiplayer Standings)</div>
+                    <span id="mpReportRoomTag" class="font-mono" style="font-size:10px;color:#94a3b8;">ROOM:
+                        -----</span>
+                </div>
+                <table class="mp-standings-table">
+                    <thead>
+                        <tr>
+                            <th>Pos</th>
+                            <th>Pembalap</th>
+                            <th>Status / Waktu</th>
+                            <th>Kuis IT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mpStandingsBody"></tbody>
+                </table>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+                <div class="glass" style="border-radius:14px;padding:10px 6px;">
+                    <div class="tiny-lbl">Total Time</div>
+                    <div id="repTime" class="font-mono" style="font-size:13px;font-weight:800;margin-top:3px;">0:00.000
+                    </div>
+                </div>
+                <div class="glass" style="border-radius:14px;padding:10px 6px;">
+                    <div class="tiny-lbl">Best Lap</div>
+                    <div id="repBestLap" class="font-mono"
+                        style="font-size:13px;font-weight:800;color:#34d399;margin-top:3px;">--:--.---</div>
+                </div>
+                <div class="glass" style="border-radius:14px;padding:10px 6px;">
+                    <div class="tiny-lbl">IT Accuracy</div>
+                    <div id="repAcc" class="font-mono"
+                        style="font-size:13px;font-weight:800;color:#67e8f9;margin-top:3px;">0/0 (0%)</div>
+                </div>
+                <div class="glass" style="border-radius:14px;padding:10px 6px;">
+                    <div class="tiny-lbl">Best Streak</div>
+                    <div id="repStreak" class="font-cond"
+                        style="font-size:20px;font-weight:900;color:#f5c84c;line-height:1.1;">0 🔥</div>
+                </div>
+            </div>
+
+            <div class="glass" style="border-radius:16px;padding:12px 14px;text-align:left;margin-bottom:12px;">
+                <div class="tiny-lbl" style="margin-bottom:8px;">IT Mastery Breakdown</div>
+                <div id="repCatGrid" class="grid-2" style="font-size:12px;"></div>
+            </div>
+
+            <div class="glass" style="border-radius:16px;padding:12px 14px;text-align:left;margin-bottom:16px;">
+                <div class="tiny-lbl">Review Soal yang Salah / Timeout</div>
+                <div id="repMissedList" class="missed-list"></div>
+            </div>
+
+            <div style="display:flex;gap:10px;justify-content:center;">
+                <button id="playAgainBtn" class="primary-btn">RACE AGAIN 🏁</button>
+                <button id="repTitleBtn" class="secondary-btn">TITLE SCREEN</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        'use strict';
+
+        /* =========================================================
+           0. FIREBASE ONLINE MULTIPLAYER ENGINE (SAFE & OPTIONAL)
+           ========================================================= */
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dutch-dunes-it-gp';
+        let fbApp = null, fbAuth = null, fbDb = null;
+        let mpUser = null;
+        let fbReady = false;
+
+        const mp = {
+            active: false,        // true when racing or in lobby in multiplayer mode
+            roomCode: null,
+            isHost: false,
+            roomData: null,       // latest Firestore room document
+            unsubRoom: null,      // unsubscribe function for room doc
+            remoteUnsubs: {},     // { uid: unsubFn } for room_states docs
+            remoteStates: {},     // { uid: { x, y, vx, vy, angle, ... } }
+            lastPushAt: 0,
+            raceStartedFlag: false,
+            seed: 1337
+        };
+
+        // Deterministic PRNG (Mulberry32) so AI cars behave consistently across clients
+        function createRng(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0; a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        let aiRng = createRng(1337);
+
+        async function initFirebase() {
+            const statusEl = document.getElementById('mpConnStatus');
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    statusEl.textContent = '⚠ Mode Offline: Server multiplayer tidak tersedia. Mode Solo tetap bisa dimainkan.';
+                    statusEl.style.color = '#fbbf24';
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                fbApp = initializeApp(firebaseConfig);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(fbAuth, __initial_auth_token);
+                    mpUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(fbAuth);
+                    mpUser = cred.user;
+                }
+                fbReady = !!mpUser;
+                statusEl.textContent = '● Terhubung ke Server Balapan Online';
+                statusEl.style.color = '#34d399';
+            } catch (err) {
+                console.warn('Firebase init error:', err);
+                fbReady = false;
+                statusEl.textContent = '⚠ Gagal terhubung ke server online. Periksa koneksi internet Anda.';
+                statusEl.style.color = '#fda4af';
+            }
+        }
+        initFirebase();
+
+        function getRoomDocRef(code) {
+            return doc(fbDb, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        }
+        function getPlayerStateDocRef(code, uid) {
+            return doc(fbDb, 'artifacts', appId, 'public', 'data', 'room_states', `${code}_${uid}`);
+        }
+
+        /* =========================================================
+           1. 84 UNIQUE INDONESIAN IT MULTIPLE-CHOICE QUESTIONS
+           ========================================================= */
+        const IT_QUESTIONS = [
+            // WEB DEV (14)
+            { cat: 'WEB DEV', q: 'Tag HTML5 untuk mendefinisikan navigasi utama situs web adalah?', opts: ['<nav>', '<navigate>', '<menu-bar>', '<links>'], ans: 0 },
+            { cat: 'WEB DEV', q: 'Properti CSS untuk tata letak fleksibel satu dimensi adalah?', opts: ['display: grid', 'display: flex', 'position: sticky', 'float: left'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Status kode HTTP 404 menandakan?', opts: ['Server Error', 'Unauthorized', 'Not Found', 'Forbidden'], ans: 2 },
+            { cat: 'WEB DEV', q: 'Method JS untuk memilih elemen pertama yang cocok dengan selector CSS?', opts: ['getElementById()', 'querySelector()', 'querySelectorAll()', 'findElement()'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Method HTTP yang lazim untuk memperbarui seluruh resource di REST API?', opts: ['GET', 'DELETE', 'PUT', 'HEAD'], ans: 2 },
+            { cat: 'WEB DEV', q: 'Dalam JavaScript, operator "===" membandingkan?', opts: ['Hanya nilai', 'Hanya tipe data', 'Nilai dan tipe data', 'Alamat memori'], ans: 2 },
+            { cat: 'WEB DEV', q: 'Kepanjangan dari DOM dalam pengembangan web adalah?', opts: ['Data Object Mode', 'Document Object Model', 'Dynamic Output Module', 'Digital Order Map'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Status HTTP 201 Created biasanya dikembalikan setelah request?', opts: ['GET berhasil', 'POST membuat data baru', 'Redirect permanen', 'Cache hit'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Fungsi JSON.stringify() pada JavaScript berguna untuk?', opts: ['String JSON ke objek', 'Objek JS ke string JSON', 'Validasi HTML', 'Hapus properti'], ans: 1 },
+            { cat: 'WEB DEV', q: 'LocalStorage di browser menyimpan data secara?', opts: ['Hilang saat tab ditutup', 'Persisten meski browser ditutup', 'Hanya 5 menit', 'Di database server'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Atribut HTML untuk teks alternatif saat gambar gagal dimuat?', opts: ['title', 'src', 'alt', 'caption'], ans: 2 },
+            { cat: 'WEB DEV', q: 'Keyword JS untuk variabel yang nilainya tidak bisa di-reassign?', opts: ['var', 'let', 'const', 'static'], ans: 2 },
+            { cat: 'WEB DEV', q: 'CORS (Cross-Origin Resource Sharing) berkaitan dengan?', opts: ['Kompresi gambar', 'Keamanan akses lintas domain', 'Animasi CSS', 'Caching font'], ans: 1 },
+            { cat: 'WEB DEV', q: 'Status HTTP 500 menandakan terjadinya?', opts: ['Bad Request', 'Internal Server Error', 'Not Modified', 'Too Many Requests'], ans: 1 },
+
+            // PHP & LARAVEL (10)
+            { cat: 'PHP & LARAVEL', q: 'File utama untuk mendefinisikan routing web di Laravel berada di?', opts: ['routes/web.php', 'app/routes.php', 'config/web.php', 'public/index.php'], ans: 0 },
+            { cat: 'PHP & LARAVEL', q: 'Di PHP, simbol untuk mengakses properti atau method dari sebuah objek adalah?', opts: ['.', '::', '->', '=>'], ans: 2 },
+            { cat: 'PHP & LARAVEL', q: 'Perintah Artisan untuk menjalankan server pengembangan lokal Laravel?', opts: ['php artisan run', 'php artisan serve', 'php artisan start', 'php artisan dev'], ans: 1 },
+            { cat: 'PHP & LARAVEL', q: 'ORM (Object-Relational Mapping) bawaan framework Laravel bernama?', opts: ['Doctrine', 'Eloquent', 'Prisma', 'Sequelize'], ans: 1 },
+            { cat: 'PHP & LARAVEL', q: 'Template engine bawaan Laravel dengan ekstensi .blade.php adalah?', opts: ['Twig', 'Blade', 'Pug', 'EJS'], ans: 1 },
+            { cat: 'PHP & LARAVEL', q: 'Perintah Artisan untuk menjalankan file migrasi database adalah?', opts: ['php artisan db:push', 'php artisan migrate', 'php artisan schema', 'php artisan table:up'], ans: 1 },
+            { cat: 'PHP & LARAVEL', q: 'Superglobal PHP yang digunakan untuk mengambil data form method POST?', opts: ['$_GET', '$_POST', '$_FORM', '$_BODY'], ans: 1 },
+            { cat: 'PHP & LARAVEL', q: 'Manajer dependensi (package manager) standar untuk PHP adalah?', opts: ['npm', 'pip', 'Composer', 'Cargo'], ans: 2 },
+            { cat: 'PHP & LARAVEL', q: 'Di Laravel, file konfigurasi environment seperti kredensial DB disimpan di?', opts: ['.env', 'config.ini', 'secret.php', 'db.json'], ans: 0 },
+            { cat: 'PHP & LARAVEL', q: 'Direktif Blade di Laravel untuk melindungi form dari serangan CSRF adalah?', opts: ['@token', '@csrf', '@secure', '@auth'], ans: 1 },
+
+            // DATABASE & SQL (12)
+            { cat: 'DATABASE', q: 'Perintah SQL untuk mengambil data dari tabel adalah?', opts: ['FETCH', 'GET', 'SELECT', 'PULL'], ans: 2 },
+            { cat: 'DATABASE', q: 'Kunci unik yang mengidentifikasi setiap baris dalam tabel relasional disebut?', opts: ['Foreign Key', 'Primary Key', 'Index Key', 'Candidate Key'], ans: 1 },
+            { cat: 'DATABASE', q: 'Klausa SQL untuk menyaring baris sebelum pengelompokan adalah?', opts: ['HAVING', 'WHERE', 'ORDER BY', 'GROUP BY'], ans: 1 },
+            { cat: 'DATABASE', q: 'Jenis JOIN yang hanya mengembalikan baris yang cocok di kedua tabel?', opts: ['LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'FULL JOIN'], ans: 2 },
+            { cat: 'DATABASE', q: 'Tujuan utama normalisasi database adalah?', opts: ['Memperbanyak duplikasi', 'Mengurangi redundansi & anomali', 'Menghapus relasi', 'Memperbesar file'], ans: 1 },
+            { cat: 'DATABASE', q: 'Manakah yang termasuk database NoSQL berbasis dokumen?', opts: ['MySQL', 'PostgreSQL', 'MongoDB', 'SQLite'], ans: 2 },
+            { cat: 'DATABASE', q: 'Perintah SQL untuk menghapus seluruh tabel beserta strukturnya adalah?', opts: ['DELETE TABLE', 'DROP TABLE', 'REMOVE TABLE', 'TRUNCATE TABLE'], ans: 1 },
+            { cat: 'DATABASE', q: 'Fungsi agregat SQL untuk menghitung jumlah baris adalah?', opts: ['SUM()', 'TOTAL()', 'COUNT()', 'AVG()'], ans: 2 },
+            { cat: 'DATABASE', q: 'Pada sifat transaksi ACID, huruf "A" merupakan singkatan dari?', opts: ['Availability', 'Atomicity', 'Accuracy', 'Authentication'], ans: 1 },
+            { cat: 'DATABASE', q: 'Index pada tabel database berfungsi utama untuk?', opts: ['Mempercepat pencarian (SELECT)', 'Menghemat disk', 'Mencegah XSS', 'Backup otomatis'], ans: 0 },
+            { cat: 'DATABASE', q: 'Redis paling populer digunakan sebagai?', opts: ['Relational DB', 'In-memory key-value cache', 'Graph DB', 'File system'], ans: 1 },
+            { cat: 'DATABASE', q: 'Klausa SQL untuk menghilangkan data duplikat pada hasil SELECT adalah?', opts: ['UNIQUE', 'DISTINCT', 'SINGLE', 'FILTER'], ans: 1 },
+
+            // NETWORKING (12)
+            { cat: 'NETWORK', q: 'Berapakah jumlah lapisan (layer) pada model OSI?', opts: ['4', '5', '7', '8'], ans: 2 },
+            { cat: 'NETWORK', q: 'Protokol yang menerjemahkan nama domain menjadi alamat IP adalah?', opts: ['DHCP', 'DNS', 'FTP', 'ARP'], ans: 1 },
+            { cat: 'NETWORK', q: 'Port default untuk protokol HTTPS adalah?', opts: ['21', '22', '80', '443'], ans: 3 },
+            { cat: 'NETWORK', q: 'Perbedaan utama TCP dan UDP adalah?', opts: ['UDP lebih lambat', 'TCP connection-oriented & andal', 'UDP punya error recovery ketat', 'TCP tanpa port'], ans: 1 },
+            { cat: 'NETWORK', q: 'Protokol yang memberi alamat IP otomatis ke perangkat jaringan adalah?', opts: ['DNS', 'DHCP', 'SMTP', 'SNMP'], ans: 1 },
+            { cat: 'NETWORK', q: 'Alamat IPv4 terdiri dari berapa bit?', opts: ['16 bit', '32 bit', '64 bit', '128 bit'], ans: 1 },
+            { cat: 'NETWORK', q: 'Perangkat Layer 3 (Network) untuk meneruskan paket antar jaringan?', opts: ['Hub', 'Repeater', 'Router', 'Patch Panel'], ans: 2 },
+            { cat: 'NETWORK', q: 'Alamat IP 127.0.0.1 dikenal sebagai?', opts: ['Broadcast', 'Default Gateway', 'Loopback / Localhost', 'Public IP'], ans: 2 },
+            { cat: 'NETWORK', q: 'Subnet mask 255.255.255.0 setara dengan notasi CIDR?', opts: ['/8', '/16', '/24', '/32'], ans: 2 },
+            { cat: 'NETWORK', q: 'Port default untuk SSH (Secure Shell) adalah?', opts: ['22', '23', '25', '53'], ans: 0 },
+            { cat: 'NETWORK', q: 'Alamat fisik unik yang tertanam pada kartu jaringan (NIC) disebut?', opts: ['IP Address', 'MAC Address', 'Port Number', 'Subnet'], ans: 1 },
+            { cat: 'NETWORK', q: 'Protokol untuk mengirim email antar server adalah?', opts: ['POP3', 'IMAP', 'SMTP', 'HTTP'], ans: 2 },
+
+            // ALGORITMA & STRUKTUR DATA (12)
+            { cat: 'ALGORITMA', q: 'Struktur data dengan prinsip LIFO (Last In, First Out) adalah?', opts: ['Queue', 'Stack', 'Linked List', 'Heap'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'Struktur data dengan prinsip FIFO (First In, First Out) adalah?', opts: ['Stack', 'Tree', 'Queue', 'Graph'], ans: 2 },
+            { cat: 'ALGORITMA', q: 'Kompleksitas waktu Binary Search pada array terurut adalah?', opts: ['O(1)', 'O(log n)', 'O(n)', 'O(n^2)'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'Dalam OOP, menyembunyikan detail internal objek disebut?', opts: ['Polymorphism', 'Inheritance', 'Encapsulation', 'Overloading'], ans: 2 },
+            { cat: 'ALGORITMA', q: 'Fungsi yang memanggil dirinya sendiri disebut?', opts: ['Iterasi', 'Rekursi', 'Kompilasi', 'Abstraksi'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'Kompleksitas mengakses elemen array berdasarkan indeks adalah?', opts: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'], ans: 0 },
+            { cat: 'ALGORITMA', q: 'Algoritma sorting dengan kompleksitas rata-rata O(n log n) adalah?', opts: ['Bubble Sort', 'Insertion Sort', 'Merge Sort', 'Selection Sort'], ans: 2 },
+            { cat: 'ALGORITMA', q: 'Struktur data Hash Table memiliki pencarian rata-rata sebesar?', opts: ['O(1)', 'O(n)', 'O(log n)', 'O(n^2)'], ans: 0 },
+            { cat: 'ALGORITMA', q: 'Algoritma jalur terpendek pada graf berbobot positif adalah?', opts: ['DFS', 'Dijkstra', 'Bubble', 'Kruskal'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'Traversal BST yang menghasilkan urutan data menaik adalah?', opts: ['Pre-order', 'In-order', 'Post-order', 'Level-order'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'Kondisi penghenti agar fungsi rekursif tidak berjalan selamanya?', opts: ['Loop break', 'Base case', 'Null pointer', 'Catch block'], ans: 1 },
+            { cat: 'ALGORITMA', q: 'BFS (Breadth-First Search) pada graf umumnya menggunakan?', opts: ['Stack', 'Queue', 'Hash Set saja', 'Binary Heap'], ans: 1 },
+
+            // OS, LINUX, GIT & DEVOPS (12)
+            { cat: 'DEVOPS & OS', q: 'Perintah Git untuk menyimpan perubahan yang sudah di-stage ke repo lokal?', opts: ['git push', 'git commit', 'git pull', 'git init'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Linux untuk melihat daftar file termasuk file tersembunyi?', opts: ['ls -a', 'cd -a', 'mkdir -a', 'cat -a'], ans: 0 },
+            { cat: 'DEVOPS & OS', q: 'Docker digunakan terutama untuk?', opts: ['Desain grafis', 'Containerization aplikasi', 'Edit video', 'Routing BGP'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Git untuk membuat branch baru sekaligus berpindah ke sana?', opts: ['git checkout -b', 'git merge', 'git clone', 'git status'], ans: 0 },
+            { cat: 'DEVOPS & OS', q: 'CI/CD dalam DevOps merupakan singkatan dari?', opts: ['Code Index / Deploy', 'Continuous Integration / Continuous Delivery', 'Central Input / Data', 'Cloud Infra / Disk'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Linux untuk mengubah hak akses (permission) file adalah?', opts: ['chown', 'chmod', 'grep', 'sudo'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'File konfigurasi untuk membangun image Docker bernama?', opts: ['Docker.json', 'Dockerfile', 'docker.xml', 'build.dock'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Linux untuk menampilkan direktori kerja saat ini adalah?', opts: ['dir', 'pwd', 'where', 'path'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Bagian inti sistem operasi yang mengelola CPU, memori, dan hardware?', opts: ['Shell', 'Kernel', 'Compiler', 'BIOS'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Linux untuk mencari teks tertentu di dalam file adalah?', opts: ['find', 'grep', 'mv', 'touch'], ans: 1 },
+            { cat: 'DEVOPS & OS', q: 'Kubernetes (K8s) berfungsi untuk?', opts: ['Orkestrasi container skala besar', 'Menulis HTML', 'Database relasional', 'Antivirus'], ans: 0 },
+            { cat: 'DEVOPS & OS', q: 'Perintah Git untuk menyimpan sementara perubahan tanpa commit?', opts: ['git stash', 'git hold', 'git pause', 'git save'], ans: 0 },
+
+            // CYBERSECURITY & IOT (12)
+            { cat: 'SECURITY & IOT', q: 'Serangan menyisipkan kode SQL berbahaya melalui input form disebut?', opts: ['XSS', 'SQL Injection', 'DDoS', 'Phishing'], ans: 1 },
+            { cat: 'SECURITY & IOT', q: 'Perbedaan utama Hashing dan Enkripsi adalah?', opts: ['Hashing satu arah (tidak bisa didekripsi)', 'Enkripsi tanpa kunci', 'Hashing mudah dibalik', 'Keduanya sama'], ans: 0 },
+            { cat: 'SECURITY & IOT', q: 'Menyuntikkan skrip JavaScript berbahaya ke halaman web pengguna lain disebut?', opts: ['CSRF', 'XSS (Cross-Site Scripting)', 'MITM', 'Brute Force'], ans: 1 },
+            { cat: 'SECURITY & IOT', q: 'Mikrokontroler populer dengan Wi-Fi & Bluetooth bawaan untuk IoT adalah?', opts: ['ESP32', 'ATmega8', 'Intel i9', 'RTX 4090'], ans: 0 },
+            { cat: 'SECURITY & IOT', q: 'Memori volatil cepat yang kehilangan data saat listrik mati adalah?', opts: ['SSD', 'HDD', 'RAM', 'ROM'], ans: 2 },
+            { cat: 'SECURITY & IOT', q: 'Algoritma hashing modern yang aman untuk menyimpan password adalah?', opts: ['MD5', 'SHA-1', 'bcrypt / Argon2', 'Base64'], ans: 2 },
+            { cat: 'SECURITY & IOT', q: 'Serangan membanjiri server dengan trafik palsu hingga tumbang disebut?', opts: ['DDoS', 'Phishing', 'Keylogger', 'Ransomware'], ans: 0 },
+            { cat: 'SECURITY & IOT', q: 'Protokol pesan ringan (publish/subscribe) yang populer di IoT adalah?', opts: ['MQTT', 'FTP', 'Telnet', 'POP3'], ans: 0 },
+            { cat: 'SECURITY & IOT', q: 'Malware yang mengenkripsi file korban dan meminta tebusan disebut?', opts: ['Adware', 'Spyware', 'Ransomware', 'Worm'], ans: 2 },
+            { cat: 'SECURITY & IOT', q: 'Pin GPIO pada Raspberry Pi atau ESP32 adalah singkatan dari?', opts: ['General Purpose Input/Output', 'Global Power In/Out', 'Graphic Port Interface Out', 'General Protocol I/O'], ans: 0 },
+            { cat: 'SECURITY & IOT', q: 'CIA Triad keamanan terdiri dari Confidentiality, Integrity, dan?', opts: ['Authentication', 'Availability', 'Authorization', 'Accounting'], ans: 1 },
+            { cat: 'SECURITY & IOT', q: 'Sensor DHT22 pada proyek IoT digunakan untuk mengukur?', opts: ['Jarak ultrasonik', 'Suhu dan kelembaban', 'Tekanan gas', 'Intensitas cahaya'], ans: 1 }
+        ];
+
+        /* =========================================================
+           2. SAFE WEB AUDIO ENGINE (NEVER CRASHES)
+           ========================================================= */
+        const sound = {
+            ctx: null, muted: false, started: false, osc1: null, osc2: null, filt: null, gain: null,
+            init() {
+                if (this.started) return;
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    this.ctx = new AC();
+                    this.osc1 = this.ctx.createOscillator();
+                    this.osc2 = this.ctx.createOscillator();
+                    this.filt = this.ctx.createBiquadFilter();
+                    this.gain = this.ctx.createGain();
+                    this.osc1.type = 'sawtooth';
+                    this.osc2.type = 'triangle';
+                    this.filt.type = 'lowpass';
+                    this.filt.frequency.value = 340;
+                    this.gain.gain.value = 0;
+                    this.osc1.connect(this.filt);
+                    this.osc2.connect(this.filt);
+                    this.filt.connect(this.gain);
+                    this.gain.connect(this.ctx.destination);
+                    this.osc1.start();
+                    this.osc2.start();
+                    this.started = true;
+                } catch (e) { this.started = false; }
+            },
+            resume() {
+                try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { }
+            },
+            setMuted(m) {
+                this.muted = m;
+                try { if (this.gain && this.ctx) this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04); } catch (e) { }
+            },
+            updateEngine(ratio, boost, slowMo, active) {
+                if (!this.started || !this.ctx || this.muted || !active) {
+                    try { if (this.gain && this.ctx) this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06); } catch (e) { }
+                    return;
+                }
+                try {
+                    const now = this.ctx.currentTime;
+                    const gMod = (ratio * 6) % 1;
+                    const f = (58 + ratio * 115 + gMod * 30 + (boost ? 44 : 0)) * (slowMo ? 0.54 : 1);
+                    this.osc1.frequency.setTargetAtTime(f, now, 0.045);
+                    this.osc2.frequency.setTargetAtTime(f * 1.5, now, 0.045);
+                    this.filt.frequency.setTargetAtTime(300 + ratio * 850 + (boost ? 480 : 0), now, 0.05);
+                    this.gain.gain.setTargetAtTime(slowMo ? 0.018 : 0.045 + ratio * 0.025, now, 0.05);
+                } catch (e) { }
+            },
+            beep(freq = 500, dur = 0.14, type = 'sine', vol = 0.12) {
+                if (!this.started || !this.ctx || this.muted) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.type = type; o.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(vol, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(now); o.stop(now + dur);
+                } catch (e) { }
+            },
+            nitro() {
+                [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.beep(f, 0.18, 'triangle', 0.12), i * 45));
+            },
+            wrong() {
+                [210, 150, 115].forEach((f, i) => setTimeout(() => this.beep(f, 0.18, 'sawtooth', 0.09), i * 85));
+            }
+        };
+
+        /* =========================================================
+           3. SMOOTH TECHNICAL CIRCUIT (~5200 x 3800, 720 SEGMENTS)
+           ========================================================= */
+        const TRACK_WIDTH = 156;
+        const TRACK_HALF = TRACK_WIDTH / 2;
+        const TOTAL_LAPS = 25;
+        const QUIZ_GATES_S = [0.22, 0.55, 0.85];
+        const START_LINE_S = 0.085;
+
+        const CONTROL_PTS = [
+            { x: 1850, y: 2900 }, { x: 1850, y: 2050 }, { x: 1850, y: 1250 }, { x: 1850, y: 650 },
+            { x: 2150, y: 340 }, { x: 2600, y: 460 }, { x: 2820, y: 920 }, { x: 3280, y: 1080 },
+            { x: 3720, y: 740 }, { x: 4320, y: 620 }, { x: 4780, y: 920 }, { x: 4840, y: 1480 },
+            { x: 4320, y: 1780 }, { x: 4680, y: 2280 }, { x: 4880, y: 2860 }, { x: 4440, y: 3340 },
+            { x: 3820, y: 3060 }, { x: 3360, y: 3460 }, { x: 2680, y: 3560 }, { x: 2050, y: 3340 }
+        ];
+
+        function catmullRom(p0, p1, p2, p3, t) {
+            const t2 = t * t, t3 = t2 * t;
+            return {
+                x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+                y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+            };
+        }
+
+        const spline = [];
+        let totalTrackLen = 0;
+
+        function buildTrack() {
+            const n = CONTROL_PTS.length;
+            const raw = [];
+            for (let i = 0; i < n; i++) {
+                const p0 = CONTROL_PTS[(i - 1 + n) % n];
+                const p1 = CONTROL_PTS[i];
+                const p2 = CONTROL_PTS[(i + 1) % n];
+                const p3 = CONTROL_PTS[(i + 2) % n];
+                for (let j = 0; j < 36; j++) raw.push(catmullRom(p0, p1, p2, p3, j / 36));
+            }
+            let cum = 0;
+            for (let i = 0; i < raw.length; i++) {
+                const c = raw[i], prev = raw[(i - 1 + raw.length) % raw.length], next = raw[(i + 1) % raw.length];
+                if (i > 0) cum += Math.hypot(c.x - prev.x, c.y - prev.y);
+                const tx = next.x - prev.x, ty = next.y - prev.y;
+                const len = Math.hypot(tx, ty) || 1;
+                const dx = tx / len, dy = ty / len;
+                spline.push({ x: c.x, y: c.y, dx, dy, nx: -dy, ny: dx, dist: cum, s: 0, curv: 0 });
+            }
+            totalTrackLen = cum + Math.hypot(raw[0].x - raw[raw.length - 1].x, raw[0].y - raw[raw.length - 1].y);
+            for (let i = 0; i < spline.length; i++) {
+                spline[i].s = spline[i].dist / totalTrackLen;
+                const p = spline[(i - 5 + spline.length) % spline.length];
+                const nx = spline[(i + 5) % spline.length];
+                spline[i].curv = p.dx * nx.dy - p.dy * nx.dx;
+            }
+        }
+        buildTrack();
+
+        function getSplineAtS(s) {
+            const w = ((s % 1) + 1) % 1;
+            return spline[Math.floor(w * spline.length) % spline.length];
+        }
+
+        function findClosestSpline(x, y, hint = -1) {
+            const len = spline.length;
+            let best = 0, bestD2 = Infinity;
+            if (hint >= 0) {
+                for (let o = -30; o <= 30; o++) {
+                    const i = (hint + o + len) % len;
+                    const dx = x - spline[i].x, dy = y - spline[i].y;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < bestD2) { bestD2 = d2; best = i; }
+                }
+                if (bestD2 < 260 * 260) {
+                    const sp = spline[best];
+                    return { idx: best, sp, lat: (x - sp.x) * sp.nx + (y - sp.y) * sp.ny, dist: Math.sqrt(bestD2) };
+                }
+            }
+            for (let i = 0; i < len; i++) {
+                const dx = x - spline[i].x, dy = y - spline[i].y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < bestD2) { bestD2 = d2; best = i; }
+            }
+            const sp = spline[best];
+            return { idx: best, sp, lat: (x - sp.x) * sp.nx + (y - sp.y) * sp.ny, dist: Math.sqrt(bestD2) };
+        }
+
+        const trackPath = new Path2D();
+        const edgeOuter = new Path2D();
+        const edgeInner = new Path2D();
+        spline.forEach((p, i) => {
+            if (i === 0) {
+                trackPath.moveTo(p.x, p.y);
+                edgeOuter.moveTo(p.x + p.nx * TRACK_HALF, p.y + p.ny * TRACK_HALF);
+                edgeInner.moveTo(p.x - p.nx * TRACK_HALF, p.y - p.ny * TRACK_HALF);
+            } else {
+                trackPath.lineTo(p.x, p.y);
+                edgeOuter.lineTo(p.x + p.nx * TRACK_HALF, p.y + p.ny * TRACK_HALF);
+                edgeInner.lineTo(p.x - p.nx * TRACK_HALF, p.y - p.ny * TRACK_HALF);
+            }
+        });
+        trackPath.closePath(); edgeOuter.closePath(); edgeInner.closePath();
+
+        const umbrellas = [];
+        const uCols = ['#ef4444', '#f59e0b', '#06b6d4', '#ec4899', '#3b82f6', '#10b981'];
+        for (let i = 0; i < 48; i++) {
+            const ux = 920 + ((i * 197) % 440);
+            const uy = 260 + i * 74;
+            if (ux > 1220 && uy > 1800 && uy < 2080) continue;
+            umbrellas.push({ x: ux, y: uy, c: uCols[i % uCols.length] });
+        }
+
+        const bushes = [];
+        for (let i = 0; i < 90; i++) {
+            bushes.push({ x: 1470 + ((i * 73) % 130), y: 120 + i * 42, r: 9 + (i % 7), c: i % 2 ? '#557c46' : '#6b8e50' });
+        }
+
+        const grandstands = [
+            { x: 1625, y: 1120, w: 78, h: 420 },
+            { x: 1625, y: 1600, w: 78, h: 410 },
+            { x: 1625, y: 2070, w: 78, h: 400 },
+            { x: 2620, y: 3710, w: 360, h: 80 }
+        ];
+
+        const paddockTrucks = [];
+        const teamCols = ['#ef4444', '#f97316', '#3b82f6', '#10b981', '#eab308', '#ec4899', '#06b6d4', '#8b5cf6'];
+        for (let i = 0; i < 14; i++) {
+            const col = i % 2, row = Math.floor(i / 2);
+            paddockTrucks.push({ x: col === 0 ? 2160 : 2350, y: 1260 + row * 185 + col * 24, c: teamCols[i % teamCols.length] });
+        }
+
+        const trees = [];
+        for (let i = 0; i < 75; i++) {
+            const tx = 2250 + ((i * 419) % 2800);
+            const ty = 200 + ((i * 317) % 3400);
+            if (tx > 2020 && tx < 2580 && ty > 1100 && ty < 2900) continue;
+            if (findClosestSpline(tx, ty).dist > TRACK_HALF + 95) {
+                trees.push({ x: tx, y: ty, r: 16 + (i % 14), c: i % 2 ? '#2d6a4f' : '#3d8361' });
+            }
+        }
+
+        const footbridges = [0.17, 0.48, 0.78];
+
+        /* =========================================================
+           4. LIGHTWEIGHT 128x128 PROCEDURAL TEXTURE PATTERNS
+           ========================================================= */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const miniCanvas = document.getElementById('minimapCanvas');
+        const miniCtx = miniCanvas.getContext('2d');
+        const titleMapCanvas = document.getElementById('titleTrackMap');
+        const titleMapCtx = titleMapCanvas.getContext('2d');
+
+        function makeGrainPattern(baseHex, speckLight, speckDark) {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const g = c.getContext('2d');
+            g.fillStyle = baseHex;
+            g.fillRect(0, 0, 128, 128);
+            for (let i = 0; i < 420; i++) {
+                g.fillStyle = i % 2 === 0 ? speckLight : speckDark;
+                g.fillRect((i * 37) % 128, (i * 53) % 128, 2, 2);
+            }
+            return ctx.createPattern(c, 'repeat');
+        }
+
+        /* =========================================================
+           5. 22 GT3 DRIVERS & SETTINGS
+           ========================================================= */
+        const LIVERIES = [
+            { name: 'Cyber Cyan', primary: '#06b6d4', secondary: '#0f172a', stripe: '#f5c84c' },
+            { name: 'Papaya GT', primary: '#f97316', secondary: '#111827', stripe: '#38bdf8' },
+            { name: 'Scuderia', primary: '#ef4444', secondary: '#7f1d1d', stripe: '#fde047' },
+            { name: 'Emerald', primary: '#10b981', secondary: '#064e3b', stripe: '#f8fafc' },
+            { name: 'Royal Gold', primary: '#eab308', secondary: '#1e1b4b', stripe: '#ffffff' },
+            { name: 'Neon Pink', primary: '#ec4899', secondary: '#3b0764', stripe: '#22d3ee' }
+        ];
+
+        const AI_LIST = [
+            { tag: 'VER', p: '#1e3a8a', s: '#ef4444', st: '#facc15', pace: 1.020 },
+            { tag: 'NOR', p: '#f97316', s: '#111827', st: '#38bdf8', pace: 1.017 },
+            { tag: 'LEC', p: '#dc2626', s: '#991b1b', st: '#fef08a', pace: 1.014 },
+            { tag: 'PIA', p: '#ea580c', s: '#0f172a', st: '#f8fafc', pace: 1.011 },
+            { tag: 'HAM', p: '#b91c1c', s: '#18181b', st: '#facc15', pace: 1.008 },
+            { tag: 'RUS', p: '#94a3b8', s: '#0f172a', st: '#2dd4bf', pace: 1.005 },
+            { tag: 'ALO', p: '#047857', s: '#064e3b', st: '#bef264', pace: 1.002 },
+            { tag: 'SAI', p: '#2563eb', s: '#1e3a8a', st: '#f97316', pace: 0.999 },
+            { tag: 'TSU', p: '#1e40af', s: '#f8fafc', st: '#ef4444', pace: 0.996 },
+            { tag: 'VAL', p: '#6366f1', s: '#1e1b4b', st: '#38bdf8', pace: 0.993 },
+            { tag: 'RAF', p: '#14b8a6', s: '#042f2e', st: '#fde047', pace: 0.990 },
+            { tag: 'MAR', p: '#e11d48', s: '#4c0519', st: '#f8fafc', pace: 0.988 },
+            { tag: 'ALB', p: '#1d4ed8', s: '#172554', st: '#38bdf8', pace: 0.985 },
+            { tag: 'GAS', p: '#ec4899', s: '#1e3a8a', st: '#38bdf8', pace: 0.983 },
+            { tag: 'OCO', p: '#f1f5f9', s: '#18181b', st: '#ef4444', pace: 0.980 },
+            { tag: 'HUL', p: '#22c55e', s: '#09090b', st: '#86efac', pace: 0.978 },
+            { tag: 'STR', p: '#059669', s: '#022c22', st: '#a3e635', pace: 0.975 },
+            { tag: 'BEA', p: '#e2e8f0', s: '#0f172a', st: '#dc2626', pace: 0.973 },
+            { tag: 'LAW', p: '#1d4ed8', s: '#0f172a', st: '#ef4444', pace: 0.971 },
+            { tag: 'BOR', p: '#16a34a', s: '#111827', st: '#f8fafc', pace: 0.969 },
+            { tag: 'COL', p: '#0284c7', s: '#0f172a', st: '#fde047', pace: 0.967 }
+        ];
+
+        const config = {
+            liveryIdx: 0,
+            livery: LIVERIES[0],
+            diff: 'PRO',        // AMATEUR, PRO, ACE
+            atmo: 'SUNNY',      // SUNNY, SUNSET, DUSK
+            assist: 'MEDIUM',   // LOW, MEDIUM, HIGH
+            autoGas: false
+        };
+
+        /* =========================================================
+           6. CANVAS, STATE & CAMERA
+           ========================================================= */
+        let viewW = window.innerWidth, viewH = window.innerHeight;
+        let asphaltPattern = null, sandPattern = null;
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            canvas.width = Math.floor(viewW * dpr);
+            canvas.height = Math.floor(viewH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+        asphaltPattern = makeGrainPattern('#2c3442', 'rgba(255,255,255,0.035)', 'rgba(0,0,0,0.08)');
+        sandPattern = makeGrainPattern('#d2bc90', 'rgba(255,255,255,0.08)', 'rgba(130,105,65,0.09)');
+
+        const rpmBar = document.getElementById('rpmBar');
+        for (let i = 0; i < 12; i++) {
+            const s = document.createElement('div');
+            s.className = 'rpm-seg';
+            rpmBar.appendChild(s);
+        }
+
+        let gameState = 'TITLE'; // TITLE, TRANSITION, COUNTDOWN, RACING, PAUSED, REPORT
+        let transT = 0;
+        let cars = [];
+        let playerCar = null;
+        let particles = [];
+        let skidmarks = [];
+        let shockwaves = [];
+        let flares = [];
+
+        const cam = { x: 1700, y: 1850, zoom: 0.52, rot: -0.30, shake: 0 };
+        let raceTime = 0, lapStart = 0, bestLap = Infinity, simScale = 1.0;
+        let lastPlayerPos = 22;
+
+        let quizDeck = [], quizIdx = 0, activeQuiz = null;
+        let quizStats = { correct: 0, total: 0, streak: 0, bestStreak: 0, byCat: {}, missed: [] };
+
+        const keys = {};
+        const touch = { left: false, right: false, gas: false, brake: false };
+
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            document.getElementById('touchControls').classList.add('open');
+        }
+
+        /* =========================================================
+           7. CREATE 22 CARS ON STARTING GRID (SOLO & MULTIPLAYER)
+           ========================================================= */
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function createCars() {
+            cars = [];
+            playerCar = null;
+            const BASE_SPD = 315;
+            const activeDiff = (mp.active && mp.roomData && mp.roomData.diff) ? mp.roomData.diff : config.diff;
+            const diffMult = activeDiff === 'ACE' ? 1.04 : (activeDiff === 'AMATEUR' ? 0.945 : 1.00);
+            aiRng = createRng(mp.active ? mp.seed : Math.floor(Math.random() * 99999));
+
+            let grid = [];
+            if (mp.active && mp.roomData && mp.roomData.players) {
+                // Sort human players deterministically by joinedAt then uid
+                const humanList = Object.entries(mp.roomData.players)
+                    .map(([uid, p]) => ({ uid, ...p }))
+                    .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0) || a.uid.localeCompare(b.uid));
+
+                const aiCount = Math.max(0, 22 - humanList.length);
+                for (let i = 0; i < aiCount; i++) {
+                    const a = AI_LIST[i];
+                    grid.push({
+                        isPlayer: false, isRemote: false, uid: null,
+                        name: a.tag, tag: a.tag,
+                        primary: a.p, secondary: a.s, stripe: a.st, pace: a.pace
+                    });
+                }
+                humanList.forEach((h) => {
+                    const liv = LIVERIES[h.liveryIdx] || LIVERIES[0];
+                    const isMe = mpUser && h.uid === mpUser.uid;
+                    grid.push({
+                        isPlayer: isMe, isRemote: !isMe, uid: h.uid,
+                        name: h.name || 'RACER', tag: h.tag || 'PLY',
+                        primary: liv.primary, secondary: liv.secondary, stripe: liv.stripe, pace: 1.0
+                    });
+                });
+            } else {
+                grid = AI_LIST.map(a => ({
+                    isPlayer: false, isRemote: false, uid: null,
+                    name: a.tag, tag: a.tag,
+                    primary: a.p, secondary: a.s, stripe: a.st, pace: a.pace
+                }));
+                grid.push({
+                    isPlayer: true, isRemote: false, uid: null,
+                    name: 'YOU', tag: 'YOU',
+                    primary: config.livery.primary, secondary: config.livery.secondary, stripe: config.livery.stripe, pace: 1.0
+                });
+            }
+
+            grid.forEach((g, i) => {
+                const row = Math.floor(i / 2), col = i % 2;
+                const sOff = (row * 52 + col * 22 + 44) / totalTrackLen;
+                const s = (START_LINE_S - sOff + 1) % 1;
+                const sp = getSplineAtS(s);
+                const lat = col === 0 ? -32 : 32;
+                const car = {
+                    id: i, isPlayer: g.isPlayer, isRemote: g.isRemote, uid: g.uid,
+                    name: g.name, tag: g.tag,
+                    primary: g.primary, secondary: g.secondary, stripe: g.stripe,
+                    x: sp.x + sp.nx * lat, y: sp.y + sp.ny * lat, vx: 0, vy: 0,
+                    angle: Math.atan2(sp.dy, sp.dx), speed: 0,
+                    baseMax: (g.isPlayer || g.isRemote) ? BASE_SPD : BASE_SPD * g.pace * diffMult,
+                    braking: false, drifting: false, slipstream: false,
+                    splineIdx: Math.floor(s * spline.length), s,
+                    lap: 1, sector: 0, totalProgress: -sOff,
+                    gatesDone: [false, false, false],
+                    boostTimer: 0, boostMax: 2.6, superBoost: false,
+                    slowTimer: 0, slowMax: 2.3,
+                    aiLane: (aiRng() - 0.5) * 76, aiLaneT: 2 + aiRng() * 4,
+                    tireTemp: 84, finished: false, finishTime: 0,
+                    quizCorrect: 0, quizTotal: 0
+                };
+                cars.push(car);
+                if (g.isPlayer) playerCar = car;
+            });
+            lastPlayerPos = playerCar ? (playerCar.id + 1) : 22;
+        }
+
+        function spawnFlares() {
+            flares = [];
+            const cols = ['#f97316', '#22d3ee', '#f5c84c', '#fb923c'];
+            grandstands.forEach((gs, i) => flares.push({ x: gs.x + gs.w * 0.5, y: gs.y + gs.h * 0.5, c: cols[i % cols.length], t: 4.0 }));
+        }
+
+        /* =========================================================
+           8. START SEQUENCE, QUIZ FLOW & NOTIFICATIONS
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(title, sub, borderCol = '#22d3ee', titleCol = '#67e8f9') {
+            const el = document.getElementById('centerToast');
+            el.style.borderColor = borderCol;
+            const t = document.getElementById('toastTitle');
+            t.style.color = titleCol; t.textContent = title;
+            document.getElementById('toastSub').textContent = sub;
+            el.classList.add('open');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('open'), 2400);
+        }
+
+        function startCinematicRace(isMpStart = false) {
+            if (!isMpStart && gameState !== 'TITLE') return;
+            if (!isMpStart) {
+                mp.active = false;
+                document.getElementById('mpRoomPill').classList.remove('open');
+            } else {
+                if (mp.roomData && mp.roomData.atmo) config.atmo = mp.roomData.atmo;
+                const pCount = mp.roomData && mp.roomData.players ? Object.keys(mp.roomData.players).length : 2;
+                document.getElementById('mpRoomPillText').textContent = `ROOM: ${mp.roomCode} · ${pCount}P`;
+                document.getElementById('mpRoomPill').classList.add('open');
+            }
+
+            sound.init();
+            sound.resume();
+            document.getElementById('setupModal').classList.remove('open');
+            document.getElementById('mpModal').classList.remove('open');
+            canvas.focus();
+
+            particles = []; skidmarks = []; shockwaves = [];
+            raceTime = 0; lapStart = 0; bestLap = Infinity; simScale = 1.0;
+            activeQuiz = null;
+            quizDeck = shuffle(IT_QUESTIONS);
+            quizIdx = 0;
+            quizStats = { correct: 0, total: 0, streak: 0, bestStreak: 0, byCat: {}, missed: [] };
+            updateQuizCounters();
+            createCars();
+
+            document.getElementById('lbTop').classList.add('lb-hide-top');
+            document.getElementById('lbBottom').classList.add('lb-hide-bot');
+            document.getElementById('titleOverlay').classList.add('fading');
+            setTimeout(() => {
+                if (gameState !== 'TITLE') document.getElementById('titleOverlay').classList.add('hidden-ui');
+            }, 550);
+
+            gameState = 'TRANSITION';
+            transT = 0;
+            sound.beep(520, 0.14, 'triangle', 0.12);
+        }
+
+        function startFiveLights() {
+            gameState = 'COUNTDOWN';
+            document.getElementById('raceHud').classList.add('open');
+            const gantry = document.getElementById('startLights');
+            const txt = document.getElementById('startLightsText');
+            gantry.classList.add('open');
+            txt.textContent = mp.active ? `MULTIPLAYER GRID · ROOM ${mp.roomCode}` : 'HOLD ON THE GRID';
+
+            const lights = [1, 2, 3, 4, 5].map(n => document.getElementById('sl' + n));
+            lights.forEach(l => l.className = 's-light');
+
+            let step = 0;
+            const iv = setInterval(() => {
+                if (gameState !== 'COUNTDOWN') { clearInterval(iv); return; }
+                if (step < 5) {
+                    lights[step].classList.add('lit');
+                    sound.beep(440, 0.12, 'sine', 0.13);
+                    step++;
+                } else {
+                    clearInterval(iv);
+                    setTimeout(() => {
+                        if (gameState !== 'COUNTDOWN') return;
+                        lights.forEach(l => { l.classList.remove('lit'); l.classList.add('go'); });
+                        txt.textContent = 'LIGHTS OUT AND AWAY WE GO!';
+                        sound.beep(880, 0.34, 'triangle', 0.16);
+                        gameState = 'RACING';
+                        spawnFlares();
+                        setTimeout(() => gantry.classList.remove('open'), 900);
+                    }, 480);
+                }
+            }, 520);
+        }
+
+        async function backToTitle() {
+            if (mp.active || mp.roomCode) {
+                await leaveMultiplayerRoom(true);
+            }
+            gameState = 'TITLE';
+            activeQuiz = null;
+            sound.updateEngine(0, false, false, false);
+            document.getElementById('quizPanel').classList.remove('open');
+            document.getElementById('raceHud').classList.remove('open');
+            document.getElementById('pauseModal').classList.remove('open');
+            document.getElementById('reportModal').classList.remove('open');
+            document.getElementById('startLights').classList.remove('open');
+            document.getElementById('mpRoomPill').classList.remove('open');
+            document.getElementById('speedLines').classList.remove('active', 'super');
+            document.getElementById('damageVignette').classList.remove('active');
+
+            document.getElementById('lbTop').classList.remove('lb-hide-top');
+            document.getElementById('lbBottom').classList.remove('lb-hide-bot');
+            const to = document.getElementById('titleOverlay');
+            to.classList.remove('hidden-ui', 'fading');
+            createCars();
+        }
+
+        function triggerQuiz(gateIdx) {
+            if (activeQuiz || (gameState !== 'RACING' && !(mp.active && gameState === 'PAUSED'))) return;
+            if (quizIdx >= quizDeck.length) { quizDeck = shuffle(IT_QUESTIONS); quizIdx = 0; }
+            const q = quizDeck[quizIdx++];
+            activeQuiz = { q, timeLeft: 10.0, maxTime: 10.0, startedAt: performance.now() };
+
+            document.getElementById('quizCat').textContent = q.cat;
+            document.getElementById('quizAutoPilotBadge').textContent = mp.active ? '● AUTO-PILOT (MULTIPLAYER)' : '● AUTO-PILOT ASSIST';
+            document.getElementById('quizMeta').textContent = `QUIZ ${quizStats.total + 1}/75 · LAP ${playerCar.lap}`;
+            document.getElementById('quizQuestion').textContent = q.q;
+
+            const box = document.getElementById('quizOpts');
+            box.innerHTML = '';
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'q-opt-btn';
+                btn.innerHTML = `<span class="q-num font-mono">${idx + 1}</span><span>${opt}</span>`;
+                btn.onclick = () => submitQuiz(idx);
+                box.appendChild(btn);
+            });
+            document.getElementById('quizPanel').classList.add('open');
+            sound.beep(660, 0.09, 'sine', 0.1);
+        }
+
+        function submitQuiz(choiceIdx) {
+            if (!activeQuiz) return;
+            const { q, startedAt } = activeQuiz;
+            const elapsed = (performance.now() - startedAt) / 1000;
+            const ok = choiceIdx === q.ans;
+
+            quizStats.total++;
+            if (!quizStats.byCat[q.cat]) quizStats.byCat[q.cat] = { ok: 0, tot: 0 };
+            quizStats.byCat[q.cat].tot++;
+
+            if (ok) {
+                quizStats.correct++;
+                quizStats.byCat[q.cat].ok++;
+                quizStats.streak++;
+                if (quizStats.streak > quizStats.bestStreak) quizStats.bestStreak = quizStats.streak;
+
+                const isSuper = quizStats.streak >= 3;
+                playerCar.slowTimer = 0;
+                playerCar.superBoost = isSuper;
+                playerCar.boostMax = isSuper ? 3.4 : 2.6;
+                playerCar.boostTimer = playerCar.boostMax;
+                cam.shake = 6;
+                shockwaves.push({ x: playerCar.x, y: playerCar.y, r: 16, maxR: 135, life: 0.45, c: isSuper ? '#facc15' : '#22d3ee' });
+                sound.nitro();
+
+                const fastTag = elapsed < 3.5 ? ' · FAST ANSWER!' : '';
+                showToast(
+                    isSuper ? `⚡ SUPER OVERDRIVE (${quizStats.streak}x)!` : `+NITRO OVERDRIVE!${fastTag}`,
+                    isSuper ? '+32% Top Speed (3.4 dtk) · Plasma Gold!' : '+24% Top Speed selama 2.6 detik!',
+                    isSuper ? '#facc15' : '#22d3ee',
+                    isSuper ? '#fde047' : '#67e8f9'
+                );
+            } else {
+                quizStats.streak = 0;
+                playerCar.boostTimer = 0;
+                playerCar.superBoost = false;
+                playerCar.slowMax = 2.3;
+                playerCar.slowTimer = 2.3;
+                cam.shake = 8;
+                sound.wrong();
+                quizStats.missed.push({
+                    q: q.q,
+                    yours: choiceIdx === -1 ? 'Timeout' : q.opts[choiceIdx],
+                    right: q.opts[q.ans]
+                });
+                showToast(
+                    choiceIdx === -1 ? '⏱ WAKTU HABIS · ENGINE LIMITER!' : '⚠ ENGINE LIMITER (-28%)',
+                    `Jawaban Benar: ${q.opts[q.ans]}`,
+                    '#ef4444', '#fda4af'
+                );
+            }
+
+            if (playerCar) {
+                playerCar.quizCorrect = quizStats.correct;
+                playerCar.quizTotal = quizStats.total;
+            }
+
+            activeQuiz = null;
+            document.getElementById('quizPanel').classList.remove('open');
+            updateQuizCounters();
+            canvas.focus();
+        }
+
+        function updateQuizCounters() {
+            document.getElementById('hudQuizDone').textContent = quizStats.total;
+            document.getElementById('hudQuizOk').textContent = quizStats.correct;
+            document.getElementById('hudStreak').textContent = `${quizStats.streak} 🔥`;
+        }
+
+        function renderMpReportStandings() {
+            const sec = document.getElementById('mpReportSection');
+            if (!mp.active) { sec.style.display = 'none'; return; }
+            sec.style.display = 'block';
+            document.getElementById('mpReportRoomTag').textContent = `ROOM: ${mp.roomCode || '-----'}`;
+
+            const humans = cars.filter(c => c.isPlayer || c.isRemote)
+                .sort((a, b) => {
+                    if (a.finished && b.finished) return (a.finishTime || 9999) - (b.finishTime || 9999);
+                    if (a.finished) return -1;
+                    if (b.finished) return 1;
+                    return b.totalProgress - a.totalProgress;
+                });
+
+            const tbody = document.getElementById('mpStandingsBody');
+            tbody.innerHTML = '';
+            humans.forEach((h, idx) => {
+                const tr = document.createElement('tr');
+                if (h.isPlayer) tr.className = 'me-row';
+                const statusStr = h.finished
+                    ? `🏁 ${fmtTime(h.finishTime || raceTime)}`
+                    : `Lap ${h.lap}/${TOTAL_LAPS}`;
+                const qStr = `${h.quizCorrect || 0}/${h.quizTotal || 0}`;
+                tr.innerHTML = `
+        <td class="font-cond" style="font-size:15px;font-weight:900;">#${idx + 1}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span style="width:9px;height:9px;border-radius:50%;background:${h.primary};display:inline-block;"></span>
+            <span>${h.name}</span>
+            <span class="font-mono" style="font-size:10px;opacity:0.75;">[${h.tag}]</span>
+          </div>
+        </td>
+        <td class="font-mono">${statusStr}</td>
+        <td class="font-mono" style="color:#67e8f9;">${qStr}</td>
+      `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openReportScreen() {
+            gameState = 'REPORT';
+            activeQuiz = null;
+            sound.updateEngine(0, false, false, false);
+            document.getElementById('quizPanel').classList.remove('open');
+            document.getElementById('pauseModal').classList.remove('open');
+
+            if (mp.active && playerCar) {
+                pushPlayerStateToFirebase(true);
+            }
+
+            const sorted = cars.slice().sort((a, b) => b.totalProgress - a.totalProgress);
+            const pos = sorted.findIndex(c => c.isPlayer) + 1;
+            const acc = quizStats.total > 0 ? Math.round((quizStats.correct / quizStats.total) * 100) : 0;
+
+            document.getElementById('repTitle').textContent = `FINISHED P${pos}!`;
+            document.getElementById('repTime').textContent = fmtTime(raceTime);
+            document.getElementById('repBestLap').textContent = bestLap < Infinity ? fmtTime(bestLap) : '--:--.---';
+            document.getElementById('repAcc').textContent = `${quizStats.correct}/${quizStats.total} (${acc}%)`;
+            document.getElementById('repStreak').textContent = `${quizStats.bestStreak} 🔥`;
+
+            renderMpReportStandings();
+
+            const cg = document.getElementById('repCatGrid');
+            cg.innerHTML = '';
+            const cats = Object.entries(quizStats.byCat);
+            if (cats.length === 0) {
+                cg.innerHTML = '<div style="grid-column:1/-1;color:#94a3b8;text-align:center;padding:6px;">Belum ada soal IT yang dijawab.</div>';
+            } else {
+                cats.forEach(([cat, st]) => {
+                    const pct = Math.round((st.ok / st.tot) * 100);
+                    const d = document.createElement('div');
+                    d.style.cssText = 'display:flex;justify-content:space-between;background:rgba(15,23,42,0.8);padding:7px 10px;border-radius:10px;';
+                    d.innerHTML = `<span style="font-weight:700;">${cat}</span><span class="font-mono" style="font-weight:800;color:${pct >= 70 ? '#34d399' : '#f5c84c'}">${st.ok}/${st.tot} (${pct}%)</span>`;
+                    cg.appendChild(d);
+                });
+            }
+
+            const ml = document.getElementById('repMissedList');
+            ml.innerHTML = '';
+            if (quizStats.missed.length === 0) {
+                ml.innerHTML = '<div style="color:#34d399;font-size:12px;padding:6px 0;">Mantap! Tidak ada jawaban salah.</div>';
+            } else {
+                quizStats.missed.forEach(m => {
+                    const div = document.createElement('div');
+                    div.className = 'missed-item';
+                    div.innerHTML = `<div style="font-weight:700;color:#f8fafc;margin-bottom:3px;">${m.q}</div>
+          <div style="color:#fda4af;">Jawabanmu: <b>${m.yours}</b></div>
+          <div style="color:#6ee7b7;">Benar: <b>${m.right}</b></div>`;
+                    ml.appendChild(div);
+                });
+            }
+
+            document.getElementById('playAgainBtn').style.display = mp.active ? 'none' : 'inline-block';
+            document.getElementById('reportModal').classList.add('open');
+        }
+
+        /* =========================================================
+           8B. MULTIPLAYER ROOM LOGIC (CREATE / JOIN / LOBBY / SYNC)
+           ========================================================= */
+        function showMpError(msg) {
+            const el = document.getElementById('mpErrorBox');
+            if (!msg) { el.classList.remove('open'); el.textContent = ''; return; }
+            el.textContent = msg;
+            el.classList.add('open');
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        function getMyProfile() {
+            let name = (document.getElementById('mpNameInput').value || '').trim().toUpperCase();
+            if (!name) name = 'RACER' + Math.floor(10 + Math.random() * 89);
+            let tag = (document.getElementById('mpTagInput').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (!tag) tag = name.replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'PLY';
+            return { name: name.slice(0, 14), tag: tag.slice(0, 3), liveryIdx: config.liveryIdx };
+        }
+
+        function subscribeRemotePlayers(roomCode, playersMap) {
+            if (!fbReady || !mpUser) return;
+            const uids = Object.keys(playersMap || {}).filter(uid => uid !== mpUser.uid);
+
+            // Unsubscribe players who left
+            Object.keys(mp.remoteUnsubs).forEach(uid => {
+                if (!uids.includes(uid)) {
+                    try { mp.remoteUnsubs[uid](); } catch (e) { }
+                    delete mp.remoteUnsubs[uid];
+                    delete mp.remoteStates[uid];
+                }
+            });
+
+            // Subscribe new remote players
+            uids.forEach(uid => {
+                if (mp.remoteUnsubs[uid]) return;
+                const ref = getPlayerStateDocRef(roomCode, uid);
+                mp.remoteUnsubs[uid] = onSnapshot(ref, (snap) => {
+                    if (snap.exists()) {
+                        mp.remoteStates[uid] = snap.data();
+                        if (gameState === 'REPORT') renderMpReportStandings();
+                    }
+                }, (err) => {
+                    console.warn('Remote state listener error:', err);
+                });
+            });
+        }
+
+        function subscribeRoom(roomCode) {
+            if (mp.unsubRoom) { try { mp.unsubRoom(); } catch (e) { } mp.unsubRoom = null; }
+            const ref = getRoomDocRef(roomCode);
+            mp.unsubRoom = onSnapshot(ref, (snap) => {
+                if (!snap.exists()) {
+                    if (mp.active && gameState === 'TITLE') {
+                        showMpError('Room telah ditutup oleh Host.');
+                        leaveMultiplayerRoom(false);
+                    }
+                    return;
+                }
+                const data = snap.data();
+                mp.roomData = data;
+                mp.isHost = mpUser && data.hostUid === mpUser.uid;
+                mp.seed = data.seed || 1337;
+
+                subscribeRemotePlayers(roomCode, data.players || {});
+                updateLobbyUI(data);
+
+                if (data.status === 'racing' && !mp.raceStartedFlag && gameState === 'TITLE') {
+                    mp.raceStartedFlag = true;
+                    startCinematicRace(true);
+                }
+            }, (err) => {
+                console.warn('Room listener error:', err);
+                showMpError('Koneksi ke room terputus.');
+            });
+        }
+
+        function updateLobbyUI(data) {
+            document.getElementById('mpEntryView').style.display = 'none';
+            document.getElementById('mpLobbyView').style.display = 'block';
+            document.getElementById('mpLobbyCode').textContent = mp.roomCode || '-----';
+
+            const playersObj = data.players || {};
+            const list = Object.entries(playersObj)
+                .map(([uid, p]) => ({ uid, ...p }))
+                .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0) || a.uid.localeCompare(b.uid));
+
+            const pCount = list.length;
+            document.getElementById('mpRoomSettingsLbl').textContent = `AI: ${data.diff || 'PRO'} · Cuaca: ${data.atmo || 'SUNNY'}`;
+            document.getElementById('mpGridInfoLbl').textContent = `${pCount} Pemain + ${22 - pCount} AI = 22 Mobil`;
+
+            const slotsEl = document.getElementById('mpSlotsList');
+            slotsEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const p = list[i];
+                const div = document.createElement('div');
+                if (p) {
+                    const liv = LIVERIES[p.liveryIdx] || LIVERIES[0];
+                    const isMe = mpUser && p.uid === mpUser.uid;
+                    const isHostSlot = p.uid === data.hostUid;
+                    div.className = `mp-slot filled ${isMe ? 'me' : ''}`;
+                    div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="font-mono" style="font-size:11px;color:#94a3b8;width:16px;">P${i + 1}</span>
+            <span class="swatch" style="background:${liv.primary};border:2px solid ${liv.stripe};"></span>
+            <div>
+              <div style="font-size:13px;font-weight:800;color:#fff;">${p.name} ${isMe ? '<span style="color:#f5c84c;">(KAMU)</span>' : ''}</div>
+              <div class="font-mono" style="font-size:10.5px;color:#94a3b8;">TAG: ${p.tag} · ${liv.name}</div>
+            </div>
+          </div>
+          <span class="mp-badge ${isHostSlot ? 'host' : 'ready'}">${isHostSlot ? 'HOST' : 'SIAP'}</span>
+        `;
+                } else {
+                    div.className = 'mp-slot';
+                    div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;opacity:0.55;">
+            <span class="font-mono" style="font-size:11px;color:#94a3b8;width:16px;">P${i + 1}</span>
+            <span style="font-size:12px;color:#94a3b8;">Menunggu pemain... (maks 4 player)</span>
+          </div>
+        `;
+                }
+                slotsEl.appendChild(div);
+            }
+
+            const hostArea = document.getElementById('mpLobbyHostArea');
+            const guestArea = document.getElementById('mpLobbyGuestArea');
+            const startBtn = document.getElementById('mpStartRaceBtn');
+            const hint = document.getElementById('mpHostHint');
+
+            if (mp.isHost) {
+                hostArea.style.display = 'block';
+                guestArea.style.display = 'none';
+                startBtn.disabled = pCount < 2;
+                hint.style.display = pCount < 2 ? 'block' : 'none';
+            } else {
+                hostArea.style.display = 'none';
+                guestArea.style.display = 'block';
+            }
+        }
+
+        async function createMultiplayerRoom() {
+            showMpError('');
+            if (!fbReady || !mpUser) {
+                showMpError('Belum terhubung ke server online. Pastikan koneksi internet aktif.');
+                return;
+            }
+            const profile = getMyProfile();
+            const code = generateRoomCode();
+            const ref = getRoomDocRef(code);
+
+            try {
+                const roomPayload = {
+                    code,
+                    hostUid: mpUser.uid,
+                    status: 'waiting',
+                    diff: config.diff,
+                    atmo: config.atmo,
+                    seed: Math.floor(10000 + Math.random() * 89999),
+                    createdAt: Date.now(),
+                    players: {
+                        [mpUser.uid]: {
+                            name: profile.name,
+                            tag: profile.tag,
+                            liveryIdx: profile.liveryIdx,
+                            joinedAt: Date.now()
+                        }
+                    }
+                };
+                await setDoc(ref, roomPayload);
+                mp.active = true;
+                mp.roomCode = code;
+                mp.isHost = true;
+                mp.raceStartedFlag = false;
+                subscribeRoom(code);
+                sound.init(); sound.beep(620, 0.12, 'triangle', 0.12);
+            } catch (err) {
+                console.error('Create room error:', err);
+                showMpError('Gagal membuat room. Coba lagi.');
+            }
+        }
+
+        async function joinMultiplayerRoom() {
+            showMpError('');
+            if (!fbReady || !mpUser) {
+                showMpError('Belum terhubung ke server online. Pastikan koneksi internet aktif.');
+                return;
+            }
+            const code = (document.getElementById('mpJoinCodeInput').value || '').trim().toUpperCase();
+            if (code.length < 4) {
+                showMpError('Masukkan kode room 5 karakter yang valid.');
+                return;
+            }
+            const ref = getRoomDocRef(code);
+            try {
+                const snap = await getDoc(ref);
+                if (!snap.exists()) {
+                    showMpError(`Room "${code}" tidak ditemukan.`);
+                    return;
+                }
+                const data = snap.data();
+                if (data.status !== 'waiting') {
+                    showMpError(`Room "${code}" sudah memulai balapan.`);
+                    return;
+                }
+                const players = data.players || {};
+                const count = Object.keys(players).length;
+                if (count >= 4 && !players[mpUser.uid]) {
+                    showMpError(`Room "${code}" sudah penuh (maksimal 4 pemain).`);
+                    return;
+                }
+
+                const profile = getMyProfile();
+                players[mpUser.uid] = {
+                    name: profile.name,
+                    tag: profile.tag,
+                    liveryIdx: profile.liveryIdx,
+                    joinedAt: Date.now()
+                };
+                await updateDoc(ref, { players });
+                mp.active = true;
+                mp.roomCode = code;
+                mp.isHost = data.hostUid === mpUser.uid;
+                mp.raceStartedFlag = false;
+                subscribeRoom(code);
+                sound.init(); sound.beep(680, 0.12, 'triangle', 0.12);
+            } catch (err) {
+                console.error('Join room error:', err);
+                showMpError('Gagal bergabung ke room. Periksa kode dan koneksi Anda.');
+            }
+        }
+
+        async function startMultiplayerRaceAsHost() {
+            if (!fbReady || !mpUser || !mp.roomCode || !mp.isHost) return;
+            try {
+                await updateDoc(getRoomDocRef(mp.roomCode), {
+                    status: 'racing',
+                    startedAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Start MP race error:', err);
+                showMpError('Gagal memulai balapan.');
+            }
+        }
+
+        async function leaveMultiplayerRoom(resetUI = true) {
+            const code = mp.roomCode;
+            if (mp.unsubRoom) { try { mp.unsubRoom(); } catch (e) { } mp.unsubRoom = null; }
+            Object.values(mp.remoteUnsubs).forEach(fn => { try { fn(); } catch (e) { } });
+            mp.remoteUnsubs = {};
+            mp.remoteStates = {};
+
+            if (fbReady && mpUser && code) {
+                try {
+                    const ref = getRoomDocRef(code);
+                    const snap = await getDoc(ref);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        const players = { ...(data.players || {}) };
+                        delete players[mpUser.uid];
+                        const remainingUids = Object.keys(players);
+                        if (remainingUids.length === 0) {
+                            await deleteDoc(ref);
+                        } else {
+                            const newHost = data.hostUid === mpUser.uid ? remainingUids[0] : data.hostUid;
+                            await updateDoc(ref, { players, hostUid: newHost });
+                        }
+                    }
+                    await deleteDoc(getPlayerStateDocRef(code, mpUser.uid));
+                } catch (e) { /* silent cleanup */ }
+            }
+
+            mp.active = false;
+            mp.roomCode = null;
+            mp.isHost = false;
+            mp.roomData = null;
+            mp.raceStartedFlag = false;
+
+            if (resetUI) {
+                document.getElementById('mpLobbyView').style.display = 'none';
+                document.getElementById('mpEntryView').style.display = 'block';
+            }
+        }
+
+        function pushPlayerStateToFirebase(force = false) {
+            if (!mp.active || !fbReady || !mpUser || !mp.roomCode || !playerCar) return;
+            const now = performance.now();
+            if (!force && now - mp.lastPushAt < 75) return; // ~13 updates/sec
+            mp.lastPushAt = now;
+
+            const ref = getPlayerStateDocRef(mp.roomCode, mpUser.uid);
+            setDoc(ref, {
+                x: Math.round(playerCar.x * 10) / 10,
+                y: Math.round(playerCar.y * 10) / 10,
+                vx: Math.round(playerCar.vx * 10) / 10,
+                vy: Math.round(playerCar.vy * 10) / 10,
+                angle: Math.round(playerCar.angle * 1000) / 1000,
+                speed: Math.round(playerCar.speed),
+                lap: playerCar.lap,
+                s: Math.round(playerCar.s * 10000) / 10000,
+                totalProgress: Math.round(playerCar.totalProgress * 10000) / 10000,
+                boostTimer: Math.round(playerCar.boostTimer * 100) / 100,
+                superBoost: !!playerCar.superBoost,
+                slowTimer: Math.round(playerCar.slowTimer * 100) / 100,
+                braking: !!playerCar.braking,
+                drifting: !!playerCar.drifting,
+                finished: !!playerCar.finished,
+                finishTime: playerCar.finishTime || 0,
+                quizCorrect: quizStats.correct,
+                quizTotal: quizStats.total,
+                ts: Date.now()
+            }).catch(() => { });
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (mp.active && mp.roomCode) leaveMultiplayerRoom(false);
+        });
+
+        /* =========================================================
+           9. BALANCED PHYSICS, SLIPSTREAM & 22-CAR RACECRAFT
+           ========================================================= */
+        function lerpAngle(a, b, t) {
+            let diff = b - a;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            return a + diff * t;
+        }
+
+        function updatePhysics(dt) {
+            // In Multiplayer Mode, NEVER slow down global time so players stay synced!
+            const targetScale = (activeQuiz && !mp.active) ? 0.22 : 1.0;
+            simScale += (targetScale - simScale) * Math.min(1, dt * 10);
+            const simDt = dt * simScale;
+
+            if (activeQuiz) {
+                activeQuiz.timeLeft -= dt;
+                document.getElementById('quizTimerFill').style.width = Math.max(0, (activeQuiz.timeLeft / activeQuiz.maxTime) * 100) + '%';
+                if (activeQuiz.timeLeft <= 0) submitQuiz(-1);
+            }
+
+            const isSimRunning = (gameState === 'RACING') || (mp.active && gameState === 'PAUSED');
+            if (!isSimRunning) return;
+            raceTime += simDt;
+
+            const assistGain = config.assist === 'HIGH' ? 0.52 : (config.assist === 'MEDIUM' ? 0.28 : 0.08);
+
+            for (let i = 0; i < cars.length; i++) {
+                const c = cars[i];
+
+                // REMOTE HUMAN PLAYER: Smoothly interpolate from Firebase state
+                if (c.isRemote && c.uid) {
+                    const st = mp.remoteStates[c.uid];
+                    if (st) {
+                        const lerpF = Math.min(1, dt * 12);
+                        c.x += (st.x - c.x) * lerpF;
+                        c.y += (st.y - c.y) * lerpF;
+                        c.vx = st.vx || 0;
+                        c.vy = st.vy || 0;
+                        c.angle = lerpAngle(c.angle, st.angle || c.angle, lerpF);
+                        c.speed = st.speed || 0;
+                        c.lap = st.lap || 1;
+                        c.s = st.s || 0;
+                        c.totalProgress = st.totalProgress !== undefined ? st.totalProgress : c.totalProgress;
+                        c.boostTimer = st.boostTimer || 0;
+                        c.superBoost = !!st.superBoost;
+                        c.slowTimer = st.slowTimer || 0;
+                        c.braking = !!st.braking;
+                        c.drifting = !!st.drifting;
+                        c.finished = !!st.finished;
+                        c.finishTime = st.finishTime || 0;
+                        c.quizCorrect = st.quizCorrect || 0;
+                        c.quizTotal = st.quizTotal || 0;
+
+                        const fx = Math.cos(c.angle), fy = Math.sin(c.angle);
+                        if (c.boostTimer > 0 && Math.random() < 0.7) {
+                            const col = c.superBoost ? '#facc15' : '#22d3ee';
+                            particles.push({ x: c.x - fx * 17, y: c.y - fy * 17, vx: -fx * 110, vy: -fy * 110, life: 0.18, max: 0.18, r: 3.8, c: col });
+                        }
+                    }
+                    continue;
+                }
+
+                if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) {
+                    const spReset = getSplineAtS(c.s || 0);
+                    c.x = spReset.x; c.y = spReset.y; c.vx = 0; c.vy = 0;
+                }
+                if (c.boostTimer > 0) c.boostTimer = Math.max(0, c.boostTimer - simDt);
+                if (c.slowTimer > 0) c.slowTimer = Math.max(0, c.slowTimer - simDt);
+
+                const cl = findClosestSpline(c.x, c.y, c.splineIdx);
+                c.splineIdx = cl.idx;
+                const sp = cl.sp;
+                const offTrack = Math.abs(cl.lat) > TRACK_HALF - 3;
+
+                // Slipstream check for player
+                c.slipstream = false;
+                if (c.isPlayer && c.speed > 140) {
+                    const fx = Math.cos(c.angle), fy = Math.sin(c.angle);
+                    for (let j = 0; j < cars.length; j++) {
+                        if (j === i) continue;
+                        const o = cars[j];
+                        const dx = o.x - c.x, dy = o.y - c.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist > 28 && dist < 190) {
+                            const dot = (dx * fx + dy * fy) / dist;
+                            const headDot = fx * Math.cos(o.angle) + fy * Math.sin(o.angle);
+                            if (dot > 0.93 && headDot > 0.88) { c.slipstream = true; break; }
+                        }
+                    }
+                }
+
+                // Compute smooth Nitro / Limiter multiplier
+                let maxSpd = c.baseMax;
+                let accMult = 1.0;
+                if (c.boostTimer > 0) {
+                    const norm = c.boostTimer / c.boostMax;
+                    const env = norm > 0.85 ? (1 - norm) / 0.15 : (norm < 0.2 ? norm / 0.2 : 1.0);
+                    const bonus = (c.superBoost ? 0.32 : 0.24) * Math.max(0.35, env);
+                    maxSpd *= (1 + bonus);
+                    accMult = 1.55;
+                } else if (c.slowTimer > 0) {
+                    maxSpd *= 0.72;
+                    accMult = 0.60;
+                }
+                if (c.slipstream) maxSpd *= 1.06;
+                if (offTrack) maxSpd *= 0.62;
+
+                const spdRatio = Math.min(1, c.speed / c.baseMax);
+                const baseAccel = (195 - spdRatio * 95) * accMult;
+
+                let throttle = 0, steer = 0;
+                c.braking = false; c.drifting = false;
+
+                const playerAutoPilot = c.isPlayer && (activeQuiz || c.finished || (mp.active && gameState === 'PAUSED'));
+
+                if (c.isPlayer && !playerAutoPilot) {
+                    const up = keys['KeyW'] || keys['ArrowUp'] || touch.gas || config.autoGas;
+                    const down = keys['KeyS'] || keys['ArrowDown'] || touch.brake;
+                    const left = keys['KeyA'] || keys['ArrowLeft'] || touch.left;
+                    const right = keys['KeyD'] || keys['ArrowRight'] || touch.right;
+                    const handbrake = keys['Space'];
+
+                    if (down) { throttle = -0.85; c.braking = true; }
+                    else if (up) throttle = 1.0;
+                    if (left) steer = -1;
+                    if (right) steer = 1;
+                    c.drifting = handbrake && c.speed > 110;
+
+                    if (steer === 0 && c.speed > 80) {
+                        let diff = Math.atan2(sp.dy, sp.dx) - c.angle;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        steer = Math.max(-assistGain, Math.min(assistGain, diff * 1.15));
+                    }
+                } else {
+                    // AI OR Auto-Pilot Lane Assist during Quiz / MP Pause
+                    c.aiLaneT -= simDt;
+                    if (c.aiLaneT <= 0) { c.aiLane = (aiRng() - 0.5) * 82; c.aiLaneT = 2.2 + aiRng() * 4; }
+                    const look = spline[(c.splineIdx + (c.isPlayer ? 12 : 16)) % spline.length];
+                    const lane = c.isPlayer ? 0 : c.aiLane;
+                    const tx = look.x + look.nx * lane, ty = look.y + look.ny * lane;
+                    let diff = Math.atan2(ty - c.y, tx - c.x) - c.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    steer = Math.max(-1, Math.min(1, diff * 2.8));
+
+                    const aheadCurv = Math.abs(spline[(c.splineIdx + 20) % spline.length].curv);
+                    const cornerTarget = Math.max(155, maxSpd * (1 - aheadCurv * 1.45));
+                    if (c.speed > cornerTarget) { throttle = -0.45; c.braking = true; }
+                    else throttle = 1.0;
+                }
+
+                const turnRate = (c.drifting ? 3.3 : 2.65) * Math.min(1, Math.abs(c.speed) / 70);
+                c.angle += steer * turnRate * (c.speed >= -5 ? 1 : -1) * simDt;
+
+                const fx = Math.cos(c.angle), fy = Math.sin(c.angle);
+                if (throttle > 0) { c.vx += fx * baseAccel * throttle * simDt; c.vy += fy * baseAccel * throttle * simDt; }
+                else if (throttle < 0) { c.vx += fx * 260 * throttle * simDt; c.vy += fy * 260 * throttle * simDt; }
+
+                const fwd = c.vx * fx + c.vy * fy;
+                const side = -c.vx * fy + c.vy * fx;
+                const cornerDrag = Math.abs(steer) * 0.004;
+                const grip = c.drifting ? 0.93 : (offTrack ? 0.88 : 0.78);
+                const newSide = side * Math.pow(grip, simDt * 60);
+                let newFwd = fwd * Math.pow((offTrack ? 0.96 : 0.993) - cornerDrag, simDt * 60);
+                if (newFwd > maxSpd) newFwd += (maxSpd - newFwd) * Math.min(1, simDt * 5.5);
+                if (newFwd < -95) newFwd = -95;
+
+                c.vx = fx * newFwd - fy * newSide;
+                c.vy = fy * newFwd + fx * newSide;
+                c.speed = Math.hypot(c.vx, c.vy);
+                c.x += c.vx * simDt;
+                c.y += c.vy * simDt;
+
+                if (Math.abs(cl.lat) > TRACK_HALF + 130) {
+                    const sgn = Math.sign(cl.lat);
+                    c.x = sp.x + sp.nx * sgn * (TRACK_HALF + 130);
+                    c.y = sp.y + sp.ny * sgn * (TRACK_HALF + 130);
+                    c.vx *= 0.65; c.vy *= 0.65;
+                }
+
+                if (Math.abs(newSide) > 38 || c.drifting) {
+                    c.tireTemp = Math.min(120, c.tireTemp + simDt * 13);
+                    if (!offTrack && Math.random() < 0.65) {
+                        skidmarks.push({ x: c.x - fx * 11, y: c.y - fy * 11, a: c.angle });
+                        if (skidmarks.length > 420) skidmarks.shift();
+                    }
+                } else {
+                    c.tireTemp = Math.max(78, c.tireTemp - simDt * 4.5);
+                }
+
+                if (c.braking && c.speed > 170 && Math.random() < 0.45) {
+                    particles.push({ x: c.x - fx * 14, y: c.y - fy * 14, vx: -fx * 80 + (Math.random() - 0.5) * 40, vy: -fy * 80 + (Math.random() - 0.5) * 40, life: 0.18, max: 0.18, r: 2.2, c: '#fb923c' });
+                }
+                if (offTrack && c.speed > 60 && Math.random() < 0.42) {
+                    particles.push({ x: c.x - fx * 12, y: c.y - fy * 12, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.4, max: 0.4, r: 5 + Math.random() * 4, c: '#d8c296' });
+                }
+                if (c.boostTimer > 0 && Math.random() < 0.85) {
+                    const col = c.superBoost ? '#facc15' : (Math.random() > 0.35 ? '#22d3ee' : '#38bdf8');
+                    particles.push({ x: c.x - fx * 17 + fy * 3, y: c.y - fy * 17 - fx * 3, vx: -fx * 130, vy: -fy * 130, life: 0.2, max: 0.2, r: 4.2, c: col });
+                    particles.push({ x: c.x - fx * 17 - fy * 3, y: c.y - fy * 17 + fx * 3, vx: -fx * 130, vy: -fy * 130, life: 0.2, max: 0.2, r: 4.2, c: col });
+                } else if (c.slowTimer > 0 && Math.random() < 0.5) {
+                    particles.push({ x: c.x + fx * 8, y: c.y + fy * 8, vx: (Math.random() - 0.5) * 35, vy: (Math.random() - 0.5) * 35, life: 0.45, max: 0.45, r: 5 + Math.random() * 4, c: '#475569' });
+                }
+
+                const prevS = c.s;
+                c.s = sp.s;
+                if (c.s > 0.25 && c.s < 0.55 && c.sector === 0) c.sector = 1;
+                if (c.s > 0.55 && c.s < 0.85 && c.sector === 1) c.sector = 2;
+
+                const crossed = (prevS < START_LINE_S && c.s >= START_LINE_S && c.sector === 2) ||
+                    (prevS > 0.90 && c.s < 0.15 && c.sector === 2);
+                if (crossed) {
+                    c.sector = 0;
+                    c.gatesDone = [false, false, false];
+                    if (c.isPlayer) {
+                        const lapDur = raceTime - lapStart;
+                        if (lapDur > 6 && lapDur < bestLap) {
+                            bestLap = lapDur;
+                            showToast('⏱ NEW BEST LAP!', fmtTime(bestLap), '#34d399', '#6ee7b7');
+                        }
+                        lapStart = raceTime;
+                    }
+                    if (c.lap >= TOTAL_LAPS) {
+                        if (!c.finished) {
+                            c.finished = true;
+                            c.finishTime = raceTime;
+                            if (c.isPlayer) openReportScreen();
+                        }
+                    } else {
+                        c.lap++;
+                        if (c.isPlayer && c.lap === TOTAL_LAPS) {
+                            showToast('🔥 FINAL LAP (25/25)!', 'Tunjukkan kecepatan terbaikmu!', '#f5c84c', '#fde047');
+                            spawnFlares();
+                        }
+                    }
+                }
+
+                c.totalProgress = (c.lap - 1) + ((c.s - START_LINE_S + 1) % 1);
+
+                if (c.isPlayer && !c.finished && gameState === 'RACING') {
+                    for (let g = 0; g < QUIZ_GATES_S.length; g++) {
+                        if (!c.gatesDone[g] && Math.abs(c.s - QUIZ_GATES_S[g]) < 0.015) {
+                            c.gatesDone[g] = true;
+                            triggerQuiz(g);
+                        }
+                    }
+                }
+            }
+
+            // Push local player telemetry to Firebase in Multiplayer Mode
+            if (mp.active) pushPlayerStateToFirebase(false);
+
+            // Smooth Car-to-Car Separation (skip pushing remote cars directly, only react locally)
+            for (let i = 0; i < cars.length; i++) {
+                for (let j = i + 1; j < cars.length; j++) {
+                    const a = cars[i], b = cars[j];
+                    if (a.isRemote && b.isRemote) continue;
+                    const dx = b.x - a.x, dy = b.y - a.y;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < 24 * 24 && d2 > 0.01) {
+                        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+                        const ov = (24 - d) * 0.52;
+                        if (!a.isRemote) { a.x -= nx * ov; a.y -= ny * ov; }
+                        if (!b.isRemote) { b.x += nx * ov; b.y += ny * ov; }
+                        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+                        if (vn < 0) {
+                            const imp = -vn * 0.5;
+                            if (!a.isRemote) { a.vx -= nx * imp; a.vy -= ny * imp; }
+                            if (!b.isRemote) { b.vx += nx * imp; b.vy += ny * imp; }
+                            if (a.isPlayer || b.isPlayer) {
+                                sound.beep(105, 0.06, 'square', 0.05);
+                                cam.shake = Math.min(7, Math.abs(vn) * 0.025);
+                            }
+                            for (let k = 0; k < 3; k++) {
+                                particles.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, life: 0.18, max: 0.18, r: 2.3, c: '#fde047' });
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]; p.x += p.vx * simDt; p.y += p.vy * simDt; p.life -= simDt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8); sw.life -= dt;
+                if (sw.life <= 0) shockwaves.splice(i, 1);
+            }
+            for (let i = flares.length - 1; i >= 0; i--) {
+                const fl = flares[i]; fl.t -= dt;
+                if (Math.random() < 0.4) {
+                    particles.push({ x: fl.x + (Math.random() - 0.5) * 14, y: fl.y + (Math.random() - 0.5) * 14, vx: -20 + (Math.random() - 0.5) * 20, vy: -30, life: 1.0, max: 1.0, r: 10 + Math.random() * 10, c: fl.c });
+                }
+                if (fl.t <= 0) flares.splice(i, 1);
+            }
+        }
+
+        /* =========================================================
+           10. ULTRA-HD VECTOR RENDERING
+           ========================================================= */
+        function renderTitleTrackMap(tSec) {
+            const w = titleMapCanvas.width, h = titleMapCanvas.height;
+            titleMapCtx.clearRect(0, 0, w, h);
+            const sc = Math.min((w - 44) / 3350, (h - 44) / 3450);
+            const ox = -1700 * sc + 28, oy = -260 * sc + 22;
+
+            titleMapCtx.save();
+            titleMapCtx.shadowColor = 'rgba(255,210,76,0.8)';
+            titleMapCtx.shadowBlur = 14;
+            titleMapCtx.strokeStyle = '#ffd24c';
+            titleMapCtx.lineWidth = 3.5;
+            titleMapCtx.lineJoin = 'round';
+            titleMapCtx.beginPath();
+            spline.forEach((p, i) => {
+                const mx = p.x * sc + ox, my = p.y * sc + oy;
+                if (i === 0) titleMapCtx.moveTo(mx, my); else titleMapCtx.lineTo(mx, my);
+            });
+            titleMapCtx.closePath();
+            titleMapCtx.stroke();
+
+            const pulse = getSplineAtS((tSec * 0.14) % 1);
+            titleMapCtx.fillStyle = '#fff';
+            titleMapCtx.beginPath(); titleMapCtx.arc(pulse.x * sc + ox, pulse.y * sc + oy, 3.8, 0, Math.PI * 2); titleMapCtx.fill();
+
+            const sf = getSplineAtS(START_LINE_S);
+            titleMapCtx.fillStyle = '#fff'; titleMapCtx.strokeStyle = '#0c121e'; titleMapCtx.lineWidth = 2;
+            titleMapCtx.beginPath(); titleMapCtx.arc(sf.x * sc + ox, sf.y * sc + oy, 5.5, 0, Math.PI * 2); titleMapCtx.fill(); titleMapCtx.stroke();
+            titleMapCtx.restore();
+        }
+
+        function render(dt, tSec) {
+            if (gameState === 'TITLE') {
+                cam.x = 1680 + Math.sin(tSec * 0.25) * 30;
+                cam.y = 1860 + Math.cos(tSec * 0.2) * 24;
+                cam.zoom = Math.max(0.45, Math.min(0.66, viewW / 2100));
+                cam.rot = -0.30;
+                renderTitleTrackMap(tSec);
+            } else if (gameState === 'TRANSITION') {
+                transT = Math.min(1, transT + dt * 0.9);
+                const ease = 1 - Math.pow(1 - transT, 3);
+                cam.x += (playerCar.x - cam.x) * ease * 0.14;
+                cam.y += (playerCar.y - cam.y) * ease * 0.14;
+                cam.zoom += (0.98 - cam.zoom) * ease * 0.14;
+                cam.rot *= (1 - ease * 0.16);
+                if (transT >= 1) { cam.rot = 0; startFiveLights(); }
+            } else if (playerCar) {
+                const lx = playerCar.x + playerCar.vx * 0.30;
+                const ly = playerCar.y + playerCar.vy * 0.30;
+                cam.x += (lx - cam.x) * 0.11;
+                cam.y += (ly - cam.y) * 0.11;
+                const spdR = Math.min(1.35, playerCar.speed / 315);
+                const tZoom = Math.max(0.72, 1.02 - spdR * 0.18 - (playerCar.boostTimer > 0 ? 0.07 : 0));
+                cam.zoom += (tZoom - cam.zoom) * 0.07;
+                cam.rot *= 0.85;
+            }
+
+            let shX = 0, shY = 0;
+            if (cam.shake > 0.1) { shX = (Math.random() - 0.5) * cam.shake; shY = (Math.random() - 0.5) * cam.shake; cam.shake *= 0.85; }
+
+            ctx.save();
+            ctx.fillStyle = config.atmo === 'DUSK' ? '#2c4734' : (config.atmo === 'SUNSET' ? '#5e7044' : '#588250');
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            ctx.translate(viewW * 0.5 + shX, viewH * 0.5 + shY);
+            ctx.rotate(cam.rot);
+            ctx.scale(cam.zoom, cam.zoom);
+            ctx.translate(-cam.x, -cam.y);
+
+            // 1. Warm Sandy Beach & Boardwalk
+            ctx.fillStyle = sandPattern || '#d2bc90';
+            ctx.fillRect(760, -400, 960, 4600);
+            ctx.fillStyle = '#8b7355';
+            ctx.fillRect(1420, -400, 36, 4600);
+
+            // 2. Animated Turquoise Ocean & Whitecap Foam
+            const waveOff = Math.sin(tSec * 1.7) * 18;
+            const oGrad = ctx.createLinearGradient(-800, 0, 880, 0);
+            oGrad.addColorStop(0, config.atmo === 'DUSK' ? '#0b2230' : '#133b4a');
+            oGrad.addColorStop(0.65, config.atmo === 'DUSK' ? '#13394a' : '#1f5a6b');
+            oGrad.addColorStop(1, '#2c7686');
+            ctx.fillStyle = oGrad;
+            ctx.fillRect(-1000, -600, 1860 + waveOff, 5000);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.52)';
+            ctx.beginPath();
+            for (let y = -500; y <= 4300; y += 90) {
+                const wx = 860 + waveOff + Math.sin(y * 0.013 + tSec * 2.2) * 14;
+                if (y === -500) ctx.moveTo(wx, y); else ctx.lineTo(wx, y);
+            }
+            ctx.lineTo(828 + waveOff, 4300);
+            ctx.lineTo(828 + waveOff, -500);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wooden Beach Pavilion
+            ctx.fillStyle = 'rgba(0,0,0,0.26)'; ctx.fillRect(1268, 1828, 96, 165);
+            ctx.fillStyle = '#64748b'; ctx.fillRect(1260, 1820, 96, 165);
+            ctx.fillStyle = '#cbd5e1'; ctx.fillRect(1270, 1832, 76, 65);
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(1270, 1908, 76, 65);
+
+            // Beach Umbrellas & Bushes
+            for (let i = 0; i < umbrellas.length; i++) {
+                const u = umbrellas[i];
+                ctx.fillStyle = '#f8fafc'; ctx.fillRect(u.x - 11, u.y + 12, 8, 16); ctx.fillRect(u.x + 3, u.y + 12, 8, 16);
+                ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.arc(u.x + 4, u.y + 4, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = u.c; ctx.beginPath(); ctx.arc(u.x, u.y, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(u.x, u.y, 3, 0, Math.PI * 2); ctx.fill();
+            }
+            for (let i = 0; i < bushes.length; i++) {
+                const b = bushes[i];
+                ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 3. Paddock Asphalt, Pit Lane, Glass Garages & Team Trucks
+            ctx.fillStyle = '#333b48';
+            ctx.beginPath(); ctx.roundRect(2060, 1180, 480, 1640, 24); ctx.fill();
+            ctx.fillStyle = '#29313e';
+            ctx.fillRect(1955, 1080, 95, 1780);
+
+            ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(2044, 1212, 88, 1540);
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(2032, 1200, 88, 1540);
+            for (let i = 0; i < 14; i++) {
+                const py = 1220 + i * 108;
+                ctx.fillStyle = '#cbd5e1'; ctx.fillRect(2038, py, 74, 88);
+                ctx.fillStyle = 'rgba(56,189,248,0.25)'; ctx.fillRect(2044, py + 8, 62, 72);
+                ctx.fillStyle = teamCols[i % teamCols.length]; ctx.fillRect(2026, py + 12, 8, 64);
+            }
+            for (let i = 0; i < paddockTrucks.length; i++) {
+                const tr = paddockTrucks[i];
+                ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(tr.x + 8, tr.y + 8, 125, 44);
+                ctx.fillStyle = tr.c; ctx.fillRect(tr.x, tr.y, 102, 42);
+                ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(tr.x + 8, tr.y + 12, 86, 8);
+                ctx.fillStyle = '#e2e8f0'; ctx.fillRect(tr.x + 105, tr.y + 4, 20, 34);
+            }
+
+            // 4. Gravel Runoff, Asphalt Track, Racing Line & White Edges
+            ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+            ctx.strokeStyle = '#d4be94'; ctx.lineWidth = TRACK_WIDTH + 76; ctx.stroke(trackPath);
+            ctx.strokeStyle = asphaltPattern || '#2c3442'; ctx.lineWidth = TRACK_WIDTH; ctx.stroke(trackPath);
+            ctx.strokeStyle = 'rgba(15,23,42,0.34)'; ctx.lineWidth = 44; ctx.stroke(trackPath);
+            ctx.strokeStyle = 'rgba(255,255,255,0.86)'; ctx.lineWidth = 3.8; ctx.stroke(edgeOuter); ctx.stroke(edgeInner);
+
+            for (let i = 0; i < spline.length; i += 2) {
+                const sp = spline[i];
+                if (Math.abs(sp.curv) > 0.085) {
+                    const side = sp.curv > 0 ? 1 : -1;
+                    ctx.save();
+                    ctx.translate(sp.x + sp.nx * side * (TRACK_HALF + 3), sp.y + sp.ny * side * (TRACK_HALF + 3));
+                    ctx.rotate(Math.atan2(sp.dy, sp.dx));
+                    ctx.fillStyle = (Math.floor(i / 2) % 2 === 0) ? '#ef4444' : '#f8fafc';
+                    ctx.fillRect(-9, -5, 18, 10);
+                    ctx.restore();
+                }
+            }
+
+            // Start/Finish Checkered Line
+            const sf = getSplineAtS(START_LINE_S);
+            ctx.save();
+            ctx.translate(sf.x, sf.y); ctx.rotate(Math.atan2(sf.dy, sf.dx));
+            for (let r = 0; r < 2; r++) {
+                for (let c = -7; c < 7; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#fff' : '#0f172a';
+                    ctx.fillRect(r * 11 - 11, c * 11, 11, 11);
+                }
+            }
+            ctx.restore();
+
+            // Grandstands with Spectators & White Roof
+            const crowd = ['#f87171', '#fbbf24', '#38bdf8', '#a78bfa', '#34d399', '#fff'];
+            grandstands.forEach(gs => {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(gs.x + 10, gs.y + 10, gs.w, gs.h);
+                ctx.fillStyle = '#475569'; ctx.fillRect(gs.x, gs.y, gs.w, gs.h);
+                const cols = Math.floor(gs.w / 14), rows = Math.floor(gs.h / 14);
+                for (let r = 1; r < rows; r++) {
+                    for (let c = 1; c < cols; c++) {
+                        ctx.fillStyle = crowd[(r * 7 + c * 3) % crowd.length];
+                        ctx.beginPath(); ctx.arc(gs.x + c * 14, gs.y + r * 14, 3.2, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                ctx.fillStyle = '#f1f5f9';
+                if (gs.h > gs.w) ctx.fillRect(gs.x, gs.y, gs.w * 0.4, gs.h);
+                else ctx.fillRect(gs.x, gs.y + gs.h * 0.6, gs.w, gs.h * 0.4);
+            });
+
+            // Infield Trees
+            for (let i = 0; i < trees.length; i++) {
+                const tr = trees[i];
+                ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.arc(tr.x + 5, tr.y + 5, tr.r, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = tr.c; ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 5. Skidmarks
+            ctx.fillStyle = 'rgba(15,23,42,0.38)';
+            for (let i = 0; i < skidmarks.length; i++) {
+                const sk = skidmarks[i];
+                ctx.save(); ctx.translate(sk.x, sk.y); ctx.rotate(sk.a);
+                ctx.fillRect(-4, -6, 8, 2.5); ctx.fillRect(-4, 3.5, 8, 2.5);
+                ctx.restore();
+            }
+
+            // 6. 3 Glowing Holographic IT Quiz Gates
+            QUIZ_GATES_S.forEach((gs, idx) => {
+                const gp = getSplineAtS(gs);
+                const pulse = 0.65 + Math.sin(tSec * 5 + idx) * 0.35;
+                ctx.save();
+                ctx.translate(gp.x, gp.y); ctx.rotate(Math.atan2(gp.dy, gp.dx));
+                ctx.fillStyle = `rgba(34,211,238,${0.22 * pulse})`; ctx.fillRect(-14, -TRACK_HALF, 28, TRACK_WIDTH);
+                ctx.fillStyle = `rgba(34,211,238,${0.88 * pulse})`; ctx.fillRect(-2.5, -TRACK_HALF, 5, TRACK_WIDTH);
+                ctx.fillStyle = '#0891b2'; ctx.fillRect(-7, -TRACK_HALF - 4, 14, TRACK_WIDTH + 8);
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.rotate(-Math.PI / 2); ctx.fillText(`⚡ IT QUIZ GATE ${idx + 1} ⚡`, 0, 0);
+                ctx.restore();
+            });
+
+            // 7. Shockwaves & Particles
+            for (let i = 0; i < shockwaves.length; i++) {
+                const sw = shockwaves[i];
+                ctx.strokeStyle = sw.c; ctx.globalAlpha = Math.max(0, sw.life / 0.45);
+                ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                ctx.globalAlpha = Math.max(0, p.life / p.max);
+                ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // 8. All 22 GT3 Cars
+            for (let i = 0; i < cars.length; i++) drawCar(cars[i], tSec);
+
+            // 9. 2.5D Overhead Sponsor Bridges (Drawn ABOVE cars)
+            footbridges.forEach(bs => {
+                const bp = getSplineAtS(bs);
+                ctx.save();
+                ctx.translate(bp.x, bp.y); ctx.rotate(Math.atan2(bp.dy, bp.dx));
+                ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-6, -TRACK_HALF - 18, 30, TRACK_WIDTH + 36);
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(-15, -TRACK_HALF - 20, 30, TRACK_WIDTH + 40);
+                ctx.fillStyle = '#f5c84c'; ctx.fillRect(-10, -TRACK_HALF - 14, 20, TRACK_WIDTH + 28);
+                ctx.fillStyle = '#0c121e'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.rotate(-Math.PI / 2); ctx.fillText('DUTCH DUNES · IT GRAND PRIX', 0, 0);
+                ctx.restore();
+            });
+
+            ctx.restore();
+
+            if (config.atmo === 'SUNSET') {
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.14)';
+                ctx.fillRect(0, 0, viewW, viewH);
+            } else if (config.atmo === 'DUSK') {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+                ctx.fillRect(0, 0, viewW, viewH);
+            }
+
+            if (gameState === 'RACING' || gameState === 'COUNTDOWN' || (mp.active && gameState === 'PAUSED')) {
+                updateHud();
+                renderMinimap();
+            }
+        }
+
+        function drawCar(c, tSec) {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+
+            // Player Corner Brackets [ ] & Progress Arc Underneath
+            if (c.isPlayer && gameState !== 'TITLE') {
+                const br = 23 + Math.sin(tSec * 8) * 1.6;
+                const col = c.boostTimer > 0 ? (c.superBoost ? '#facc15' : '#22d3ee') : (c.slowTimer > 0 ? '#ef4444' : '#ffffff');
+                ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+                const s = 7;
+                ctx.beginPath(); ctx.moveTo(-br, -br + s); ctx.lineTo(-br, -br); ctx.lineTo(-br + s, -br); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(br - s, -br); ctx.lineTo(br, -br); ctx.lineTo(br, -br + s); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(-br, br - s); ctx.lineTo(-br, br); ctx.lineTo(-br + s, br); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(br - s, br); ctx.lineTo(br, br); ctx.lineTo(br, br - s); ctx.stroke();
+
+                if (c.boostTimer > 0 || c.slowTimer > 0) {
+                    const pct = c.boostTimer > 0 ? c.boostTimer / c.boostMax : c.slowTimer / c.slowMax;
+                    ctx.strokeStyle = col; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(0, 0, 29, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct); ctx.stroke();
+                }
+            } else if (c.isRemote && gameState !== 'TITLE') {
+                // Distinct Cyan Ring for Remote Human Players
+                ctx.strokeStyle = 'rgba(34,211,238,0.85)';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.rotate(c.angle);
+
+            if (config.atmo !== 'SUNNY') {
+                const hGrad = ctx.createLinearGradient(14, 0, 115, 0);
+                hGrad.addColorStop(0, config.atmo === 'DUSK' ? 'rgba(254,249,195,0.42)' : 'rgba(254,249,195,0.22)');
+                hGrad.addColorStop(1, 'rgba(254,249,195,0)');
+                ctx.fillStyle = hGrad;
+                ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(115, -28); ctx.lineTo(115, 28); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill();
+            }
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.42)';
+            ctx.beginPath(); ctx.roundRect(-14, -6, 32, 17, 4); ctx.fill();
+
+            // 4 Tires
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-12, -10, 7, 3); ctx.fillRect(-12, 7, 7, 3);
+            ctx.fillRect(5, -10, 7, 3); ctx.fillRect(5, 7, 7, 3);
+
+            // GT3 Body
+            ctx.fillStyle = c.primary;
+            ctx.beginPath(); ctx.roundRect(-15, -8, 31, 16, 4); ctx.fill();
+
+            // Racing Stripe
+            ctx.fillStyle = c.stripe;
+            ctx.fillRect(-14, -2, 29, 4);
+
+            // Windshield
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.roundRect(-4, -5.5, 10, 11, 2.5); ctx.fill();
+            ctx.fillStyle = 'rgba(56,189,248,0.35)';
+            ctx.fillRect(1.5, -4, 3.5, 8);
+
+            // Rear GT Wing
+            ctx.fillStyle = c.secondary;
+            ctx.fillRect(-16.5, -8.5, 4, 17);
+
+            // Headlights & Brake Lights
+            ctx.fillStyle = '#fef9c3';
+            ctx.fillRect(14.5, -6, 2, 2.8); ctx.fillRect(14.5, 3.2, 2, 2.8);
+            if (c.braking) {
+                ctx.fillStyle = '#ff2a2a';
+                ctx.fillRect(-17, -6.5, 2.2, 3.5); ctx.fillRect(-17, 3, 2.2, 3.5);
+            }
+
+            ctx.restore();
+
+            if (gameState !== 'TITLE' && (c.isPlayer || c.isRemote || (playerCar && Math.hypot(c.x - playerCar.x, c.y - playerCar.y) < 320))) {
+                ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+                if (c.isPlayer) {
+                    ctx.fillStyle = '#f5c84c';
+                    ctx.fillText(c.tag, c.x, c.y - 21);
+                } else if (c.isRemote) {
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.fillText(`★ ${c.tag}`, c.x, c.y - 23);
+                } else {
+                    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+                    ctx.fillText(c.tag, c.x, c.y - 21);
+                }
+            }
+        }
+
+        function renderMinimap() {
+            const mw = miniCanvas.width, mh = miniCanvas.height;
+            miniCtx.clearRect(0, 0, mw, mh);
+            const sc = Math.min((mw - 18) / 3350, (mh - 18) / 3450);
+            const ox = -1700 * sc + 12, oy = -260 * sc + 9;
+
+            miniCtx.strokeStyle = 'rgba(255,255,255,0.38)'; miniCtx.lineWidth = 3.2;
+            miniCtx.beginPath();
+            spline.forEach((p, i) => {
+                const mx = p.x * sc + ox, my = p.y * sc + oy;
+                if (i === 0) miniCtx.moveTo(mx, my); else miniCtx.lineTo(mx, my);
+            });
+            miniCtx.closePath(); miniCtx.stroke();
+
+            QUIZ_GATES_S.forEach(gs => {
+                const gp = getSplineAtS(gs);
+                miniCtx.fillStyle = '#22d3ee';
+                miniCtx.beginPath(); miniCtx.arc(gp.x * sc + ox, gp.y * sc + oy, 3.2, 0, Math.PI * 2); miniCtx.fill();
+            });
+
+            cars.forEach(c => {
+                const mx = c.x * sc + ox, my = c.y * sc + oy;
+                if (c.isRemote) {
+                    miniCtx.strokeStyle = '#22d3ee'; miniCtx.lineWidth = 1.5;
+                    miniCtx.beginPath(); miniCtx.arc(mx, my, 4.5, 0, Math.PI * 2); miniCtx.stroke();
+                    miniCtx.fillStyle = '#67e8f9';
+                    miniCtx.beginPath(); miniCtx.arc(mx, my, 2.8, 0, Math.PI * 2); miniCtx.fill();
+                } else {
+                    miniCtx.fillStyle = c.isPlayer ? '#f5c84c' : c.primary;
+                    miniCtx.beginPath(); miniCtx.arc(mx, my, c.isPlayer ? 4 : 2, 0, Math.PI * 2); miniCtx.fill();
+                }
+            });
+        }
+
+        /* =========================================================
+           11. HUD UPDATES
+           ========================================================= */
+        function fmtTime(sec) {
+            const m = Math.floor(sec / 60), s = Math.floor(sec % 60), ms = Math.floor((sec % 1) * 1000);
+            return `${m}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+        }
+
+        let hudTick = 0;
+        function updateHud() {
+            if (!playerCar) return;
+            hudTick++;
+
+            const kmh = Math.round(playerCar.speed * 0.85);
+            document.getElementById('hudSpeed').textContent = kmh;
+            const gear = Math.min(6, Math.max(1, Math.floor(kmh / 46) + 1));
+            document.getElementById('hudGear').textContent = gear;
+
+            const leds = rpmBar.children;
+            const lit = Math.min(12, Math.round((kmh / 285) * 12));
+            for (let i = 0; i < 12; i++) {
+                leds[i].style.background = i < lit ? (i >= 9 ? '#ef4444' : (i >= 5 ? '#f5c84c' : '#22c55e')) : '#1e293b';
+            }
+
+            document.getElementById('slipBadge').classList.toggle('open', playerCar.slipstream);
+
+            const pill = document.getElementById('statusPill');
+            const lbl = document.getElementById('statusLbl');
+            const sec = document.getElementById('statusSec');
+            const fill = document.getElementById('statusFill');
+            const sl = document.getElementById('speedLines');
+            const dv = document.getElementById('damageVignette');
+
+            if (playerCar.boostTimer > 0) {
+                pill.classList.add('open');
+                lbl.textContent = playerCar.superBoost ? '⚡ SUPER OVERDRIVE' : '⚡ NITRO OVERDRIVE';
+                lbl.style.color = playerCar.superBoost ? '#fde047' : '#67e8f9';
+                sec.textContent = playerCar.boostTimer.toFixed(1) + 's';
+                fill.style.width = ((playerCar.boostTimer / playerCar.boostMax) * 100) + '%';
+                fill.style.background = playerCar.superBoost ? '#facc15' : '#22d3ee';
+                sl.classList.add('active'); sl.classList.toggle('super', playerCar.superBoost);
+                dv.classList.remove('active');
+            } else if (playerCar.slowTimer > 0) {
+                pill.classList.add('open');
+                lbl.textContent = '⚠ ENGINE LIMITER'; lbl.style.color = '#fda4af';
+                sec.textContent = playerCar.slowTimer.toFixed(1) + 's';
+                fill.style.width = ((playerCar.slowTimer / playerCar.slowMax) * 100) + '%';
+                fill.style.background = '#ef4444';
+                sl.classList.remove('active', 'super'); dv.classList.add('active');
+            } else {
+                pill.classList.remove('open');
+                sl.classList.remove('active', 'super'); dv.classList.remove('active');
+            }
+
+            sound.updateEngine(Math.min(1.2, playerCar.speed / 315), playerCar.boostTimer > 0, !!activeQuiz && !mp.active, gameState === 'RACING');
+
+            document.getElementById('hudLap').textContent = playerCar.lap;
+            document.getElementById('hudLapTime').textContent = fmtTime(Math.max(0, raceTime - lapStart));
+
+            const tt = Math.round(playerCar.tireTemp);
+            document.getElementById('tireTempLbl').textContent = `${tt}°C`;
+            const tc = tt > 106 ? '#ef4444' : (tt > 94 ? '#f59e0b' : '#10b981');
+            ['tFL', 'tFR', 'tRL', 'tRR'].forEach(id => document.getElementById(id).style.background = tc);
+
+            if (hudTick % 10 === 0) {
+                const sorted = cars.slice().sort((a, b) => b.totalProgress - a.totalProgress);
+                const pos = sorted.findIndex(c => c.isPlayer) + 1;
+                document.getElementById('hudPos').textContent = pos;
+
+                if (gameState === 'RACING' && pos < lastPlayerPos && raceTime > 3) {
+                    showToast(`🏁 OVERTAKE! P${pos}`, 'Pertahankan momentum!', '#f5c84c', '#fde047');
+                }
+                lastPlayerPos = pos;
+
+                const start = Math.max(0, Math.min(sorted.length - 5, pos - 3));
+                const tower = document.getElementById('leaderboardTower');
+                let html = '';
+                for (let i = start; i < Math.min(sorted.length, start + 5); i++) {
+                    const c = sorted[i];
+                    const gap = ((playerCar.totalProgress - c.totalProgress) * 42).toFixed(1);
+                    const gStr = c.isPlayer ? 'YOU' : (gap > 0 ? `+${gap}s` : `${gap}s`);
+                    const rowCls = c.isPlayer ? 'me' : (c.isRemote ? 'remote-p' : '');
+                    const tagText = c.isRemote ? `★${c.tag}` : c.tag;
+                    html += `<div class="tower-row ${rowCls}">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:16px;color:#94a3b8;">${i + 1}</span>
+            <span style="width:7px;height:7px;border-radius:50%;background:${c.primary};"></span>
+            <span>${tagText}</span>
+          </div>
+          <span style="color:${c.isPlayer ? '#f5c84c' : (c.isRemote ? '#67e8f9' : '#94a3b8')};">${gStr}</span>
+        </div>`;
+                }
+                tower.innerHTML = html;
+            }
+        }
+
+        /* =========================================================
+           12. UI BINDINGS & INPUT HANDLING
+           ========================================================= */
+        // Default random nickname & tag
+        const randNum = Math.floor(10 + Math.random() * 89);
+        const mpNameInput = document.getElementById('mpNameInput');
+        const mpTagInput = document.getElementById('mpTagInput');
+        mpNameInput.value = `RACER${randNum}`;
+        mpTagInput.value = `R${randNum}`;
+
+        mpNameInput.addEventListener('input', () => {
+            const clean = mpNameInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (clean.length >= 2) mpTagInput.value = clean.slice(0, 3);
+        });
+
+        // Livery Pickers (Synced between Setup Modal & Multiplayer Modal)
+        const lp = document.getElementById('liveryPicker');
+        const mpLp = document.getElementById('mpLiveryPicker');
+
+        function selectLivery(idx) {
+            config.liveryIdx = idx;
+            config.livery = LIVERIES[idx];
+            [...lp.children].forEach((x, i) => x.classList.toggle('active', i === idx));
+            [...mpLp.children].forEach((x, i) => x.classList.toggle('active', i === idx));
+            if (gameState === 'TITLE') createCars();
+        }
+
+        LIVERIES.forEach((liv, idx) => {
+            [lp, mpLp].forEach(parent => {
+                const b = document.createElement('button');
+                b.className = `opt-btn livery-btn ${idx === 0 ? 'active' : ''}`;
+                b.innerHTML = `<span class="swatch" style="background:${liv.primary};border:2px solid ${liv.stripe};"></span><span>${liv.name}</span>`;
+                b.onclick = () => selectLivery(idx);
+                parent.appendChild(b);
+            });
+        });
+
+        function bindGroup(id, key) {
+            const el = document.getElementById(id);
+            el.querySelectorAll('.opt-btn').forEach(b => {
+                b.onclick = () => {
+                    config[key] = b.dataset.val;
+                    el.querySelectorAll('.opt-btn').forEach(x => x.classList.remove('active'));
+                    b.classList.add('active');
+                };
+            });
+        }
+        bindGroup('diffPicker', 'diff');
+        bindGroup('atmoPicker', 'atmo');
+        bindGroup('assistPicker', 'assist');
+
+        document.getElementById('toggleAutoGasBtn').onclick = (e) => {
+            config.autoGas = !config.autoGas;
+            e.target.textContent = `Gas Otomatis: ${config.autoGas ? 'ON' : 'OFF'}`;
+            e.target.classList.toggle('active', config.autoGas);
+        };
+
+        function toggleMute() {
+            sound.setMuted(!sound.muted);
+            const on = !sound.muted;
+            document.getElementById('topSoundLbl').textContent = on ? '🔊 SOUND ON' : '🔇 SOUND OFF';
+            document.getElementById('hudMuteBtn').textContent = on ? '🔊' : '🔇';
+            const sb = document.getElementById('toggleSoundBtn');
+            sb.textContent = on ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+            sb.classList.toggle('active', on);
+        }
+        document.getElementById('toggleSoundBtn').onclick = toggleMute;
+        document.getElementById('hudMuteBtn').onclick = toggleMute;
+
+        document.getElementById('btnSetup').onclick = () => document.getElementById('setupModal').classList.add('open');
+        document.getElementById('closeSetupBtn').onclick = () => document.getElementById('setupModal').classList.remove('open');
+        document.getElementById('saveSetupBtn').onclick = () => document.getElementById('setupModal').classList.remove('open');
+        document.getElementById('btnStart').onclick = () => startCinematicRace(false);
+
+        // Multiplayer Modal Bindings
+        document.getElementById('btnMultiplayer').onclick = () => {
+            showMpError('');
+            document.getElementById('mpModal').classList.add('open');
+        };
+        document.getElementById('closeMpBtn').onclick = () => {
+            if (mp.roomCode && gameState === 'TITLE') leaveMultiplayerRoom(true);
+            document.getElementById('mpModal').classList.remove('open');
+        };
+        document.getElementById('mpCreateBtn').onclick = createMultiplayerRoom;
+        document.getElementById('mpJoinBtn').onclick = joinMultiplayerRoom;
+        document.getElementById('mpStartRaceBtn').onclick = startMultiplayerRaceAsHost;
+        document.getElementById('mpLeaveBtn').onclick = () => leaveMultiplayerRoom(true);
+
+        document.getElementById('mpCopyCodeBtn').onclick = () => {
+            if (!mp.roomCode) return;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = mp.roomCode;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('📋 KODE DISALIN!', `Bagikan kode ${mp.roomCode} ke temanmu!`, '#22d3ee', '#67e8f9');
+            } catch (e) {
+                showToast('KODE ROOM', mp.roomCode, '#22d3ee', '#67e8f9');
+            }
+        };
+
+        function togglePause() {
+            if (gameState === 'RACING') {
+                gameState = 'PAUSED';
+                if (!mp.active) sound.updateEngine(0, false, false, false);
+                document.getElementById('pauseDesc').textContent = mp.active
+                    ? 'Mode Multiplayer: Auto-Pilot tetap mengemudikan mobilmu selama menu terbuka.'
+                    : 'Tekan P atau ESC untuk melanjutkan balapan.';
+                document.getElementById('restartBtn').style.display = mp.active ? 'none' : 'block';
+                document.getElementById('pauseModal').classList.add('open');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'RACING';
+                document.getElementById('pauseModal').classList.remove('open');
+                canvas.focus();
+            }
+        }
+        document.getElementById('hudPauseBtn').onclick = togglePause;
+        document.getElementById('resumeBtn').onclick = togglePause;
+        document.getElementById('finishReportBtn').onclick = openReportScreen;
+        document.getElementById('restartBtn').onclick = () => {
+            document.getElementById('pauseModal').classList.remove('open');
+            gameState = 'TITLE'; startCinematicRace(false);
+        };
+        document.getElementById('backTitleBtn').onclick = backToTitle;
+        document.getElementById('repTitleBtn').onclick = backToTitle;
+        document.getElementById('playAgainBtn').onclick = () => {
+            document.getElementById('reportModal').classList.remove('open');
+            gameState = 'TITLE'; startCinematicRace(false);
+        };
+
+        window.addEventListener('keydown', (e) => {
+            // Allow typing inside inputs without triggering game hotkeys
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                if (e.code === 'Escape') document.activeElement.blur();
+                return;
+            }
+
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+            keys[e.code] = true;
+
+            const setupOpen = document.getElementById('setupModal').classList.contains('open');
+            const mpOpen = document.getElementById('mpModal').classList.contains('open');
+
+            if (gameState === 'TITLE') {
+                if (setupOpen) {
+                    if (e.code === 'Escape' || e.code === 'KeyB') document.getElementById('setupModal').classList.remove('open');
+                } else if (mpOpen) {
+                    if (e.code === 'Escape') {
+                        if (mp.roomCode) leaveMultiplayerRoom(true);
+                        document.getElementById('mpModal').classList.remove('open');
+                    }
+                } else {
+                    if (e.code === 'KeyB') document.getElementById('setupModal').classList.add('open');
+                    else if (e.code === 'KeyM') { showMpError(''); document.getElementById('mpModal').classList.add('open'); }
+                    else if (e.code === 'KeyA' || e.code === 'Enter' || e.code === 'Space') startCinematicRace(false);
+                }
+                return;
+            }
+
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (gameState === 'RACING' || gameState === 'PAUSED') togglePause();
+            }
+            if (e.code === 'KeyR' && gameState === 'RACING' && playerCar) {
+                const sp = getSplineAtS(playerCar.s);
+                playerCar.x = sp.x; playerCar.y = sp.y;
+                playerCar.angle = Math.atan2(sp.dy, sp.dx);
+                playerCar.vx *= 0.3; playerCar.vy *= 0.3;
+            }
+            if (activeQuiz) {
+                if (e.key === '1') submitQuiz(0);
+                else if (e.key === '2') submitQuiz(1);
+                else if (e.key === '3') submitQuiz(2);
+                else if (e.key === '4') submitQuiz(3);
+            }
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        function bindTouch(id, prop) {
+            const el = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); touch[prop] = true; el.classList.add('pressed'); };
+            const off = (e) => { e.preventDefault(); touch[prop] = false; el.classList.remove('pressed'); };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('touchcancel', off, { passive: false });
+        }
+        bindTouch('tLeft', 'left'); bindTouch('tRight', 'right');
+        bindTouch('tGas', 'gas'); bindTouch('tBrake', 'brake');
+
+        /* =========================================================
+           13. MAIN 60FPS LOOP
+           ========================================================= */
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+            if (gameState === 'RACING' || (mp.active && gameState === 'PAUSED')) updatePhysics(dt);
+            render(dt, now / 1000);
+            requestAnimationFrame(loop);
+        }
+
+        createCars();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>

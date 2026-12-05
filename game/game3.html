@@ -1,0 +1,3657 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TEKKEN TPA ARENA 3D: ULTIMATE EDITION</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Cinzel:wght@600;700;800;900&family=Orbitron:wght@700;800;900&family=Amiri:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #040814;
+            color: #f8fafc;
+            font-family: 'Chakra Petch', sans-serif;
+            overflow: hidden;
+        }
+
+        .font-hd {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        .modal-hidden {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
+        /* ================================================================= */
+        /* ZELDA: BREATH OF THE WILD STYLE CINEMATIC TITLE SCREEN            */
+        /* ================================================================= */
+        .title-screen-vignette {
+            background:
+                radial-gradient(circle at 48% 45%, rgba(10, 22, 34, 0.10) 0%, rgba(4, 10, 20, 0.65) 68%, rgba(2, 5, 12, 0.92) 100%),
+                linear-gradient(90deg, rgba(2, 6, 15, 0.85) 0%, rgba(2, 6, 15, 0.16) 46%, rgba(2, 6, 15, 0.88) 100%);
+            transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.55s ease;
+        }
+
+        .title-screen-hidden {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        .zelda-logo-main {
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: #f8fafc;
+            text-shadow:
+                0 4px 0 rgba(15, 23, 42, 0.95),
+                0 10px 30px rgba(0, 0, 0, 0.92),
+                0 0 32px rgba(251, 191, 36, 0.32);
+        }
+
+        .botw-menu-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            width: 100%;
+            padding: 10px 18px 10px 34px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: rgba(241, 245, 249, 0.78);
+            text-align: right;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+            background: transparent;
+            border: none;
+        }
+
+        .botw-menu-item:hover,
+        .botw-menu-item.active-item {
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(254, 240, 138, 0.85);
+            transform: translateX(-4px);
+            background: linear-gradient(90deg,
+                    rgba(250, 204, 21, 0) 0%,
+                    rgba(234, 179, 8, 0.25) 20%,
+                    rgba(250, 204, 21, 0.44) 68%,
+                    rgba(250, 204, 21, 0.14) 100%);
+            box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35), inset 0 -1px 0 rgba(254, 240, 138, 0.28);
+        }
+
+        .botw-diamond {
+            opacity: 0;
+            transform: scale(0.45) rotate(45deg);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-right: auto;
+            width: 11px;
+            height: 11px;
+            background: #fef08a;
+            border: 2px solid #f59e0b;
+            box-shadow: 0 0 12px #fde047, inset 0 0 4px #78350f;
+            flex-shrink: 0;
+        }
+
+        .botw-menu-item:hover .botw-diamond,
+        .botw-menu-item.active-item .botw-diamond {
+            opacity: 1;
+            transform: scale(1) rotate(45deg);
+        }
+
+        /* ================================================================= */
+        /* 3D STAGE & HUD STYLING                                            */
+        /* ================================================================= */
+        #webglContainer {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            cursor: grab;
+            background: radial-gradient(circle at 50% 35%, #13233f 0%, #050a14 100%);
+        }
+
+        #webglContainer:active {
+            cursor: grabbing;
+        }
+
+        .hp-frame {
+            background: linear-gradient(180deg, #090d16 0%, #1e293b 100%);
+            border: 2px solid #cbd5e1;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85), inset 0 2px 5px rgba(0, 0, 0, 0.9);
+            border-radius: 7px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .hp-fill-cyan {
+            background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 30%, #0284c7 75%, #0369a1 100%);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+            transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .hp-fill-low {
+            background: linear-gradient(180deg, #fecaca 0%, #ef4444 35%, #b91c1c 80%, #7f1d1d 100%) !important;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.95) !important;
+            animation: pulseLowHp 0.55s infinite alternate;
+        }
+
+        @keyframes pulseLowHp {
+            from {
+                filter: brightness(0.95);
+            }
+
+            to {
+                filter: brightness(1.35);
+            }
+        }
+
+        .arcade-title {
+            background: linear-gradient(180deg, #fffbeb 0%, #fde047 45%, #f97316 85%, #dc2626 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 2px 0px #450a0a);
+        }
+
+        /* ================================================================= */
+        /* PRECISION ENGINEERED BOTTOM ANSWER CONTROL DECK (ZERO OVERFLOW)   */
+        /* ================================================================= */
+        .control-dock-wrapper {
+            width: 100%;
+            background: linear-gradient(180deg, rgba(6, 10, 22, 0.97) 0%, rgba(2, 5, 13, 1) 100%);
+            border-top: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.85);
+            padding: 6px 12px 8px 12px;
+            z-index: 30;
+            flex-shrink: 0;
+        }
+
+        /* Safe right margin on desktop so floating corner widgets never cover P2 buttons */
+        @media (min-width: 900px) {
+            .control-dock-wrapper {
+                padding-right: 98px;
+            }
+        }
+
+        .control-grid-1p {
+            display: grid;
+            grid-template-columns: minmax(0, 740px);
+            justify-content: center;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .control-grid-2p {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            width: 100%;
+            max-width: 1580px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .control-grid-2p {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 6px;
+            }
+        }
+
+        .player-deck-card {
+            min-width: 0;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 12px;
+            padding: 6px 9px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+        }
+
+        .p1-deck-theme {
+            background: linear-gradient(180deg, rgba(28, 12, 20, 0.95) 0%, rgba(12, 15, 28, 0.98) 100%);
+            border: 1.5px solid rgba(239, 68, 68, 0.55);
+            box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.08);
+        }
+
+        .p2-deck-theme {
+            background: linear-gradient(180deg, rgba(10, 22, 38, 0.95) 0%, rgba(10, 15, 28, 0.98) 100%);
+            border: 1.5px solid rgba(6, 182, 212, 0.55);
+            box-shadow: inset 0 0 18px rgba(6, 182, 212, 0.08);
+        }
+
+        .deck-action-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            gap: 6px;
+            align-items: center;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .answer-lcd-box {
+            min-width: 0;
+            width: 100%;
+            height: 36px;
+            background: #020617;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+        }
+
+        .atk-action-btn {
+            height: 36px;
+            padding: 0 11px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: 11px;
+            letter-spacing: 0.03em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: transform 0.08s ease, filter 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .atk-action-btn:hover {
+            filter: brightness(1.14);
+        }
+
+        .atk-action-btn:active {
+            transform: translateY(2px);
+        }
+
+        .ar { font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif; direction: rtl; unicode-bidi: isolate; font-weight: 700; }
+        .q-arab { font-size: clamp(1.4rem, 4.2vw, 2.2rem); line-height: 1.55; color: #fde68a; }
+        #questionBoxCard { max-width: min(94vw, 780px); }
+        .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: 4px; }
+        .choice-btn { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 8px; border-radius: 10px; background: linear-gradient(180deg, #1e293b, #0f172a); border: 1px solid #475569; box-shadow: 0 3px 0 #020617; color: #f8fafc; font-weight: 700; font-size: 13px; cursor: pointer; text-align: left; transition: transform .06s; }
+        .choice-btn:hover { border-color: #fbbf24; background: #334155; }
+        .choice-btn:active, .choice-btn.key-pressed { transform: translateY(2px); box-shadow: none; background: #3b82f6; }
+        .choice-btn .ch-l { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #fbbf24; color: #0f172a; font-family: 'Orbitron', sans-serif; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+        #p2Choices .ch-l { background: #22d3ee; }
+        .choice-btn .ch-t { flex: 1; min-width: 0; line-height: 1.25; }
+        .choice-btn .ch-t .ar { display: block; font-size: 1.25rem; line-height: 1.5; text-align: right; }
+
+        .numpad-grid-12 {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 4px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .numpad-key {
+            height: 30px;
+            min-width: 0;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            box-shadow: 0 2px 0 #020617;
+            color: #f8fafc;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.06s ease;
+            padding: 0;
+        }
+
+        .numpad-key:hover {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border-color: #64748b;
+        }
+
+        .numpad-key:active,
+        .numpad-key.key-pressed {
+            transform: translateY(2px);
+            box-shadow: 0 0px 0 #020617;
+            background: #3b82f6;
+            border-color: #93c5fd;
+        }
+
+        /* Floating Damage Popups */
+        .dmg-popup {
+            position: absolute;
+            pointer-events: none;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            animation: floatUpFade 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            z-index: 40;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.95);
+        }
+
+        @keyframes floatUpFade {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.6);
+            }
+
+            25% {
+                opacity: 1;
+                transform: translate(-50%, -22px) scale(1.18);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -68px) scale(0.95);
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen flex flex-col justify-between bg-slate-950 overflow-hidden select-none">
+
+    <!-- ================================================================= -->
+    <!-- TOP HEADER: MODE, DIFFICULTY & UTILITY BAR (SHOWN IN MATCH)       -->
+    <!-- ================================================================= -->
+    <header id="topBattleHeader"
+        class="hidden w-full bg-slate-950/95 border-b border-slate-800 px-3 py-1 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 mr-1">
+                <span
+                    class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse"></span>
+                <h1 class="font-hd font-black text-xs sm:text-sm tracking-wider arcade-title">TEKKEN TPA <span
+                        class="text-cyan-300">3D ULTIMATE</span></h1>
+            </div>
+
+            <!-- Instant Mode Switch -->
+            <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700">
+                <button type="button" id="topBtn1P" onclick="quickSetMode('1P')"
+                    class="text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 transition cursor-pointer">
+                    🥊 1P vs BOT
+                </button>
+                <button type="button" id="topBtn2P" onclick="quickSetMode('2P')"
+                    class="text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer">
+                    ⚡ 2P vs TEMAN
+                </button>
+            </div>
+
+            <!-- Instant Difficulty Switch -->
+            <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700">
+                <button type="button" id="topDiffEasy" onclick="quickSetDifficulty('easy')"
+                    class="text-[11px] font-hd font-bold px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950 transition cursor-pointer">
+                    EASY (20s)
+                </button>
+                <button type="button" id="topDiffMed" onclick="quickSetDifficulty('medium')"
+                    class="text-[11px] font-hd font-bold px-2 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer">
+                    MED (15s)
+                </button>
+                <button type="button" id="topDiffHard" onclick="quickSetDifficulty('hard')"
+                    class="text-[11px] font-hd font-bold px-2 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer">
+                    HARD (10s)
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <button type="button" onclick="triggerDemoKamehameha(1)"
+                class="text-[11px] font-hd font-bold px-2 py-1 rounded-lg bg-gradient-to-r from-red-600 to-orange-600 hover:brightness-110 text-white border border-red-400 shadow transition cursor-pointer"
+                title="Coba Jurus Kamehameha Merah + Petir (Jin)">
+                🔴 Jurus P1
+            </button>
+            <button type="button" onclick="triggerDemoKamehameha(2)"
+                class="text-[11px] font-hd font-bold px-2 py-1 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-110 text-white border border-cyan-300 shadow transition cursor-pointer"
+                title="Coba Jurus Kamehameha Biru + Petir (Hwoarang)">
+                🔵 Jurus P2
+            </button>
+            <button type="button" onclick="resetCameraView()"
+                class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition cursor-pointer"
+                title="Reset Sudut Kamera 3D">
+                🎥 Reset Kamera
+            </button>
+            <button type="button" onclick="startMatch()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-400 transition cursor-pointer">
+                🔄 Mulai Ulang
+            </button>
+            <button type="button" onclick="openQuestionManager()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400 transition cursor-pointer">
+                📋 Bank Soal (<span id="totalQuestionsBadge">20</span>)
+            </button>
+            <button type="button" id="btnSoundToggle" onclick="toggleSound()"
+                class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer">
+                🔊 SFX: ON
+            </button>
+            <button type="button" onclick="openMainMenu()"
+                class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                ⚙️ Opsi
+            </button>
+            <button type="button" onclick="openTitleScreenFromMatch()"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white border border-amber-400 transition cursor-pointer">
+                🏞️ Layar Utama
+            </button>
+        </div>
+    </header>
+
+    <!-- ================================================================= -->
+    <!-- MAIN EXPANSIVE 3D WEBGL ARENA + PRECISION BOTTOM CONTROL DOCK     -->
+    <!-- ================================================================= -->
+    <main class="flex-1 w-full flex flex-col overflow-hidden relative">
+
+        <!-- THREE.JS 3D STAGE CONTAINER -->
+        <div id="arenaContainer" class="relative flex-1 w-full h-full bg-slate-950 overflow-hidden">
+            <div id="webglContainer"></div>
+            <div id="popupLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+            <!-- ========================================================= -->
+            <!-- BOTW-INSPIRED CINEMATIC TITLE SCREEN OVERLAY              -->
+            <!-- ========================================================= -->
+            <div id="cinematicTitleScreen"
+                class="absolute inset-0 z-40 title-screen-vignette flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+                <!-- Top Ambient Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300/85">
+                    <div
+                        class="flex items-center gap-2 bg-slate-950/65 border border-white/15 px-3.5 py-1.5 rounded-full backdrop-blur-md">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                        <span class="font-cinzel tracking-widest text-[11px] text-amber-200">STAGE 4 : SACRED DRAGON
+                            SANCTUARY • 60 FPS 3D</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleSound()" id="titleSoundBtn"
+                            class="px-3 py-1.5 rounded-full bg-slate-950/65 hover:bg-slate-900 border border-white/15 text-slate-200 text-xs transition cursor-pointer">
+                            🔊 Audio: ON
+                        </button>
+                        <button type="button" onclick="toggleFullscreen()"
+                            class="px-3 py-1.5 rounded-full bg-slate-950/65 hover:bg-slate-900 border border-white/15 text-slate-200 text-xs transition cursor-pointer">
+                            ⛶ Layar Penuh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Center Grid: Left Zelda-Style Emblem & Right Translucent Menu -->
+                <div class="my-auto w-full max-w-[1420px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-end gap-8">
+                    <!-- LEFT SIDE: DRAMATIC TITLE LOGO & ACTIVE SETTINGS BADGES -->
+                    <div class="lg:col-span-7 flex flex-col items-start select-none">
+                        <div class="flex items-center gap-3 mb-1">
+                            <span class="h-[1px] w-8 sm:w-12 bg-amber-300/80"></span>
+                            <span
+                                class="font-cinzel font-bold text-xs sm:text-sm tracking-[0.35em] text-amber-200 uppercase">
+                                THE LEGEND OF IRON FIST
+                            </span>
+                        </div>
+
+                        <h1 class="zelda-logo-main text-5xl sm:text-7xl xl:text-8xl leading-none tracking-wider">
+                            TEKKEN
+                        </h1>
+
+                        <div class="flex items-center gap-3 w-full max-w-md my-2">
+                            <span class="h-[2px] flex-1 bg-gradient-to-r from-amber-300/90 to-transparent"></span>
+                            <span
+                                class="font-cinzel font-extrabold text-sm sm:text-xl tracking-[0.25em] text-amber-100 drop-shadow">
+                                TPA <span class="text-xs sm:text-sm align-middle text-amber-300">AL-QUR'AN</span> ARENA 3D
+                            </span>
+                            <span class="h-[2px] flex-1 bg-gradient-to-l from-amber-300/90 to-transparent"></span>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-200/90 max-w-lg mt-1 leading-relaxed drop-shadow">
+                            Duel bela diri 3D interaktif antara <strong class="text-amber-300">Jin Kazama</strong> &
+                            <strong class="text-cyan-300">Hwoarang</strong>. Atur mode permainan di sebelah kanan, lalu
+                            jawab cepat soal TPA (sambung ayat, tebak surat &amp; tajwid) untuk melancarkan tinju, tendangan, dan <strong
+                                class="text-orange-400">Jurus Api 5x Beruntun (-20% HP)</strong>!
+                        </p>
+
+                        <!-- Active Settings Pills -->
+                        <div class="mt-4 flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="cycleTitleMode()" id="titleBadgeMode"
+                                class="px-3 py-1.5 rounded-md bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-xs font-bold backdrop-blur-sm transition cursor-pointer">
+                                🥊 Mode: 1 Player (vs Bot)
+                            </button>
+                            <button type="button" onclick="cycleTitleDifficulty()" id="titleBadgeDiff"
+                                class="px-3 py-1.5 rounded-md bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/60 text-emerald-200 text-xs font-bold backdrop-blur-sm transition cursor-pointer">
+                                ⏱️ Level: Easy (20 Detik)
+                            </button>
+                            <button type="button" onclick="openMainMenu()" id="titleBadgeOps"
+                                class="px-3 py-1.5 rounded-md bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200 text-xs font-bold backdrop-blur-sm transition cursor-pointer">
+                                ➗ Operasi: + - × ÷
+                            </button>
+                            <button type="button" onclick="openQuestionManager()" id="titleBadgeQuestions"
+                                class="px-3 py-1.5 rounded-md bg-indigo-500/25 hover:bg-indigo-500/35 border border-indigo-400/60 text-indigo-200 text-xs font-bold backdrop-blur-sm transition cursor-pointer">
+                                📋 20 Soal Aktif
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT SIDE: BOTW-INSPIRED MENU LIST -->
+                    <div
+                        class="lg:col-span-5 flex flex-col items-end w-full max-w-md ml-auto bg-slate-950/40 p-4 rounded-xl border border-white/10 backdrop-blur-sm">
+                        <div id="titleMenuContainer" class="w-full flex flex-col gap-1">
+                            <!-- Continue (Visible if returning mid-match) -->
+                            <button type="button" id="titleMenuItemContinue" onmouseenter="setTitleMenuIndex(0)"
+                                onclick="resumeMatchFromTitle()" class="hidden botw-menu-item">
+                                <span class="botw-diamond"></span>
+                                <span class="font-bold text-amber-200">Lanjutkan Pertarungan (Continue)</span>
+                            </button>
+
+                            <!-- 1. Start Fight / New Game -->
+                            <button type="button" id="titleMenuItemStart" onmouseenter="setTitleMenuIndex(1)"
+                                onclick="launchMatchFromTitle()" class="botw-menu-item active-item">
+                                <span class="botw-diamond"></span>
+                                <span class="font-bold tracking-wide text-lg">Mulai Pertarungan (New Game)</span>
+                            </button>
+
+                            <!-- 2. Inline Mode Selector -->
+                            <button type="button" id="titleMenuItemMode" onmouseenter="setTitleMenuIndex(2)"
+                                onclick="cycleTitleMode()" class="botw-menu-item">
+                                <span class="botw-diamond"></span>
+                                <span class="flex items-center gap-2">
+                                    <span class="text-slate-300">Mode Bermain:</span>
+                                    <strong id="titleMenuModeText" class="text-amber-300">‹ 1 Player (vs Bot) ›</strong>
+                                </span>
+                            </button>
+
+                            <!-- 3. Inline Difficulty Selector -->
+                            <button type="button" id="titleMenuItemDiff" onmouseenter="setTitleMenuIndex(3)"
+                                onclick="cycleTitleDifficulty()" class="botw-menu-item">
+                                <span class="botw-diamond"></span>
+                                <span class="flex items-center gap-2">
+                                    <span class="text-slate-300">Tingkat Kesulitan:</span>
+                                    <strong id="titleMenuDiffText" class="text-emerald-300">‹ Easy (20 Detik) ›</strong>
+                                </span>
+                            </button>
+
+                            <!-- 4. Feature & Gameplay Settings (Options) -->
+                            <button type="button" id="titleMenuItemOptions" onmouseenter="setTitleMenuIndex(4)"
+                                onclick="openMainMenu()" class="botw-menu-item">
+                                <span class="botw-diamond"></span>
+                                <span>Pengaturan Fitur (Options)</span>
+                            </button>
+
+                            <!-- 5. Math Question Bank (20+ Soal) -->
+                            <button type="button" id="titleMenuItemBank" onmouseenter="setTitleMenuIndex(5)"
+                                onclick="openQuestionManager()" class="botw-menu-item">
+                                <span class="botw-diamond"></span>
+                                <span>Bank Soal TPA (<span id="titleMenuQuestionCount">20</span> Soal)</span>
+                            </button>
+                        </div>
+
+                        <!-- Divider & Controller Hints (Matching Zelda BotW Reference) -->
+                        <div
+                            class="w-full border-t border-slate-300/35 mt-3 pt-2.5 flex items-center justify-end gap-5 text-xs text-slate-200/90">
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    class="w-5 h-5 rounded-full bg-slate-200 text-slate-950 font-hd font-black text-[10px] flex items-center justify-center shadow">
+                                    ⇄
+                                </span>
+                                <span>Ubah Opsi</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    class="w-5 h-5 rounded-full bg-amber-300 text-slate-950 font-hd font-black text-[10px] flex items-center justify-center shadow">
+                                    A
+                                </span>
+                                <span>Klik / Enter Pilih</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Footer -->
+                <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-300/75 pt-2">
+                    <span>💡 Geser layar dengan mouse untuk memutar sudut kamera 3D di sekitar kuil.</span>
+                    <span class="font-cinzel tracking-widest">TEKKEN TPA ARENA 3D • ULTIMATE EDITION</span>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- COMPACT TEKKEN 3 TOP HUD OVERLAY (SHOWN IN MATCH)         -->
+            <!-- ========================================================= -->
+            <div id="battleHudOverlay"
+                class="hidden absolute top-0 left-0 right-0 px-3 sm:px-6 pt-1.5 pointer-events-none z-10 max-w-[1560px] mx-auto">
+                <!-- Status Sub-row -->
+                <div
+                    class="flex justify-between items-center text-[10px] sm:text-[11px] font-hd font-bold tracking-wider mb-0.5 px-1">
+                    <div class="flex items-center gap-2 text-amber-400 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
+                        <span>STAGE 4 : 3D TEMPLE SANCTUARY</span>
+                        <span id="matchClockText" class="text-yellow-300">00'00"00</span>
+                    </div>
+                    <div
+                        class="bg-slate-950/90 border border-cyan-500/40 px-2.5 py-0.5 rounded-full text-cyan-300 shadow">
+                        SOAL <span id="currentQIndexText">1</span> / <span id="totalQCountText">20</span>
+                    </div>
+                    <div id="topRightModeText" class="text-amber-400 drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
+                        1P VS CPU BOT
+                    </div>
+                </div>
+
+                <!-- HP Bars + Central Countdown Timer -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- P1 (JIN KAZAMA) HP -->
+                    <div class="flex-1">
+                        <div class="hp-frame h-5 sm:h-6 w-full p-0.5">
+                            <div id="p1HpDamageTrail"
+                                class="h-full bg-red-600/80 transition-all duration-500 rounded-sm float-right"
+                                style="width: 100%;"></div>
+                            <div id="p1HpBar" class="hp-fill-cyan h-full rounded-sm absolute right-0 top-0 bottom-0"
+                                style="width: 100%;"></div>
+                            <span id="p1HpText"
+                                class="absolute left-2.5 top-1/2 -translate-y-1/2 font-hd font-black text-[10px] sm:text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,1)] z-10">100%</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1 px-0.5">
+                            <div
+                                class="bg-gradient-to-r from-red-700 via-red-600 to-transparent px-2.5 py-0.5 rounded-l border-l-4 border-amber-400">
+                                <span
+                                    class="font-hd font-black text-[10px] sm:text-xs tracking-wider text-white drop-shadow">JIN
+                                    KAZAMA (P1)</span>
+                            </div>
+                            <div class="flex items-center gap-1 bg-slate-950/90 px-2 py-0.5 rounded-full border border-amber-500/40"
+                                id="p1StreakSlots">
+                                <span class="text-[9px] font-bold text-amber-300 mr-0.5">JURUS 5x:</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CENTER TIMER -->
+                    <div class="shrink-0 flex flex-col items-center justify-center min-w-[54px] sm:min-w-[68px]">
+                        <div id="roundTimerText"
+                            class="font-hd font-black text-2xl sm:text-3xl text-white tracking-tighter drop-shadow-[0_3px_8px_rgba(0,0,0,1)]">
+                            12
+                        </div>
+                        <div
+                            class="w-12 sm:w-14 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                            <div id="roundTimerBar" class="h-full bg-amber-400 transition-all duration-100"
+                                style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- P2 / BOT (HWOARANG) HP -->
+                    <div class="flex-1">
+                        <div class="hp-frame h-5 sm:h-6 w-full p-0.5">
+                            <div id="p2HpDamageTrail"
+                                class="h-full bg-red-600/80 transition-all duration-500 rounded-sm"
+                                style="width: 100%;"></div>
+                            <div id="p2HpBar" class="hp-fill-cyan h-full rounded-sm absolute left-0 top-0 bottom-0"
+                                style="width: 100%;"></div>
+                            <span id="p2HpText"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 font-hd font-black text-[10px] sm:text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,1)] z-10">100%</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-1 px-0.5">
+                            <div class="flex items-center gap-1 bg-slate-950/90 px-2 py-0.5 rounded-full border border-cyan-500/40"
+                                id="p2StreakSlots">
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="streak-pip text-xs opacity-25">🔥</span>
+                                <span class="text-[9px] font-bold text-cyan-300 ml-0.5">:5x JURUS</span>
+                            </div>
+                            <div
+                                class="bg-gradient-to-l from-blue-700 via-blue-600 to-transparent px-2.5 py-0.5 rounded-r border-r-4 border-cyan-300 text-right">
+                                <span id="p2NameLabel"
+                                    class="font-hd font-black text-[10px] sm:text-xs tracking-wider text-white drop-shadow">HWOARANG
+                                    (BOT)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COMPACT MATH QUESTION BANNER -->
+                <div class="mt-1 flex flex-col items-center justify-center">
+                    <div id="questionBoxCard"
+                        class="bg-slate-950/90 border border-amber-400/85 rounded-xl px-5 py-1 shadow-[0_6px_20px_rgba(0,0,0,0.85)] backdrop-blur-md text-center transition-transform duration-200">
+                        <div id="questionSubHeader"
+                            class="text-[9px] sm:text-[10px] font-hd font-bold uppercase tracking-widest text-amber-300">
+                            JAWAB CEPAT UNTUK MENYERANG!
+                        </div>
+                        <div id="mathQuestionDisplay"
+                            class="font-hd font-black text-lg sm:text-2xl text-white tracking-wider drop-shadow-[0_2px_8px_rgba(251,191,36,0.45)]">
+                            12 + 8 = ?
+                        </div>
+                    </div>
+                    <div id="combatBannerText"
+                        class="mt-1 font-hd font-black text-[11px] sm:text-xs uppercase tracking-widest px-3 py-0.5 rounded-full bg-slate-950/85 text-amber-300 border border-amber-400/40 shadow">
+                        STAGE 4 - FIGHT!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- PRECISION ENGINEERED BOTTOM CONTROL DECK (NO OVERFLOW / CLIPPING) -->
+        <!-- ================================================================= -->
+        <section id="controlsSection" class="hidden control-dock-wrapper">
+            <div id="controlPanelsGrid" class="control-grid-1p">
+
+                <!-- ==================== PLAYER 1 (JIN KAZAMA) CARD ==================== -->
+                <div id="p1ControlCard" onclick="setActiveInputPlayer(1)" class="player-deck-card p1-deck-theme">
+                    <!-- Row 1: Header & Attack Style Toggle -->
+                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                        <div class="flex items-center gap-1.5 min-w-0 truncate">
+                            <span
+                                class="bg-red-600 text-white font-hd font-black px-2 py-0.5 rounded text-[10px] shrink-0">P1:
+                                JIN KAZAMA</span>
+                            <span id="p1KeyHint" class="text-slate-300 truncate">Tekan <kbd class="bg-slate-800 px-1 rounded text-amber-300">1 2 3 4</kbd> / tap jawaban</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <span class="text-slate-400 hidden sm:inline">Gaya:</span>
+                            <button type="button" id="p1StylePunch"
+                                onclick="event.stopPropagation(); setPreferredMove(1, 'punch')"
+                                class="px-1.5 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] cursor-pointer">🥊
+                                Tinju</button>
+                            <button type="button" id="p1StyleKick"
+                                onclick="event.stopPropagation(); setPreferredMove(1, 'kick')"
+                                class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer">🦵
+                                Tendang</button>
+                        </div>
+                    </div>
+
+                    <div class="choice-grid" id="p1Choices"><button type="button" id="p1Key_0" onclick="event.stopPropagation(); pickChoice(1,0)" class="choice-btn"><b class="ch-l">1</b><span class="ch-t"></span></button><button type="button" id="p1Key_1" onclick="event.stopPropagation(); pickChoice(1,1)" class="choice-btn"><b class="ch-l">2</b><span class="ch-t"></span></button><button type="button" id="p1Key_2" onclick="event.stopPropagation(); pickChoice(1,2)" class="choice-btn"><b class="ch-l">3</b><span class="ch-t"></span></button><button type="button" id="p1Key_3" onclick="event.stopPropagation(); pickChoice(1,3)" class="choice-btn"><b class="ch-l">4</b><span class="ch-t"></span></button></div>
+                </div>
+
+                <!-- ==================== PLAYER 2 (HWOARANG) CARD ==================== -->
+                <div id="p2ControlCard" onclick="setActiveInputPlayer(2)" class="hidden player-deck-card p2-deck-theme">
+                    <!-- Row 1: Header & Attack Style Toggle -->
+                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                        <div class="flex items-center gap-1.5 min-w-0 truncate">
+                            <span
+                                class="bg-cyan-600 text-white font-hd font-black px-2 py-0.5 rounded text-[10px] shrink-0">P2:
+                                HWOARANG</span>
+                            <span class="text-slate-300 truncate">Tekan <kbd class="bg-slate-800 px-1 rounded text-cyan-300">7 8 9 0</kbd> / Numpad 1-4</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <span class="text-slate-400 hidden sm:inline">Gaya:</span>
+                            <button type="button" id="p2StylePunch"
+                                onclick="event.stopPropagation(); setPreferredMove(2, 'punch')"
+                                class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer">🥊
+                                Tinju</button>
+                            <button type="button" id="p2StyleKick"
+                                onclick="event.stopPropagation(); setPreferredMove(2, 'kick')"
+                                class="px-1.5 py-0.5 rounded bg-cyan-600 text-white font-bold text-[10px] cursor-pointer">🦵
+                                Tendang</button>
+                        </div>
+                    </div>
+
+                    <div class="choice-grid" id="p2Choices"><button type="button" id="p2Key_0" onclick="event.stopPropagation(); pickChoice(2,0)" class="choice-btn"><b class="ch-l">1</b><span class="ch-t"></span></button><button type="button" id="p2Key_1" onclick="event.stopPropagation(); pickChoice(2,1)" class="choice-btn"><b class="ch-l">2</b><span class="ch-t"></span></button><button type="button" id="p2Key_2" onclick="event.stopPropagation(); pickChoice(2,2)" class="choice-btn"><b class="ch-l">3</b><span class="ch-t"></span></button><button type="button" id="p2Key_3" onclick="event.stopPropagation(); pickChoice(2,3)" class="choice-btn"><b class="ch-l">4</b><span class="ch-t"></span></button></div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 1: PENGATURAN FITUR (OPTIONS & GAMEPLAY CONFIG)             -->
+    <!-- ================================================================= -->
+    <div id="menuModal"
+        class="modal-hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+            class="w-full max-w-2xl bg-slate-900 border-2 border-amber-500/80 rounded-2xl p-5 sm:p-6 shadow-[0_0_50px_rgba(0,0,0,0.9)] max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div>
+                    <span
+                        class="text-[10px] font-hd uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-400/30">
+                        KONFIGURASI FITUR & PERTARUNGAN
+                    </span>
+                    <h2 class="font-hd font-black text-xl sm:text-2xl arcade-title mt-1">PENGATURAN FITUR (OPTIONS)</h2>
+                </div>
+                <button type="button" onclick="closeMainMenu()"
+                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">
+                    ✕ Tutup
+                </button>
+            </div>
+
+            <!-- 1. Select Player Mode -->
+            <div class="mb-4">
+                <label class="block text-xs font-hd font-bold text-amber-300 uppercase mb-2">1. PILIH MODE
+                    PERMAINAN:</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" id="modeBtn1P" onclick="selectMode('1P')"
+                        class="p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-left transition cursor-pointer">
+                        <div class="font-hd font-black text-sm text-white">🥊 1 PLAYER (VS BOT)</div>
+                        <p class="text-xs text-slate-300 mt-1">Lawan Hwoarang (Bot). Jawab sebelum waktu habis atau Bot
+                            menyerang balik!</p>
+                    </button>
+                    <button type="button" id="modeBtn2P" onclick="selectMode('2P')"
+                        class="p-3 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-left transition cursor-pointer">
+                        <div class="font-hd font-black text-sm text-cyan-300">⚡ 2 PLAYER (VS TEMAN)</div>
+                        <p class="text-xs text-slate-300 mt-1">Satu soal rebutan! Siapa paling cepat & benar langsung
+                            menyerang lawan.</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Select Difficulty & Timer -->
+            <div class="mb-4">
+                <label class="block text-xs font-hd font-bold text-cyan-300 uppercase mb-2">2. TINGKAT KESULITAN &
+                    DURASI WAKTU:</label>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button type="button" id="diffBtnEasy" onclick="selectDifficulty('easy')"
+                        class="p-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-center transition cursor-pointer">
+                        <div class="font-hd font-black text-xs sm:text-sm text-emerald-300">EASY</div>
+                        <div class="text-xs font-bold text-white mt-0.5">⏱️ 20 Detik</div>
+                    </button>
+                    <button type="button" id="diffBtnMedium" onclick="selectDifficulty('medium')"
+                        class="p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-center transition cursor-pointer">
+                        <div class="font-hd font-black text-xs sm:text-sm text-amber-300">MEDIUM</div>
+                        <div class="text-xs font-bold text-white mt-0.5">⏱️ 15 Detik</div>
+                    </button>
+                    <button type="button" id="diffBtnHard" onclick="selectDifficulty('hard')"
+                        class="p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-center transition cursor-pointer">
+                        <div class="font-hd font-black text-xs sm:text-sm text-rose-400">HARD</div>
+                        <div class="text-xs font-bold text-white mt-0.5">⏱️ 10 Detik</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Select Active Math Operations & Default Fighter Style -->
+            <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+                    <label class="block text-xs font-hd font-bold text-emerald-400 uppercase mb-2">3. JENIS SOAL AKTIF:</label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button type="button" id="opBtnAdd" onclick="toggleMathOperation('+')"
+                            class="py-1.5 px-2.5 rounded-lg border border-emerald-400 bg-emerald-500/20 text-white font-bold flex items-center justify-between cursor-pointer">
+                            <span>📖 Sambung Ayat</span><span id="opStatusAdd">ON</span>
+                        </button>
+                        <button type="button" id="opBtnSub" onclick="toggleMathOperation('-')"
+                            class="py-1.5 px-2.5 rounded-lg border border-emerald-400 bg-emerald-500/20 text-white font-bold flex items-center justify-between cursor-pointer">
+                            <span>🕌 Tebak Surat</span><span id="opStatusSub">ON</span>
+                        </button>
+                        <button type="button" id="opBtnMul" onclick="toggleMathOperation('×')"
+                            class="py-1.5 px-2.5 rounded-lg border border-emerald-400 bg-emerald-500/20 text-white font-bold flex items-center justify-between cursor-pointer">
+                            <span>🔢 Arti &amp; Urutan</span><span id="opStatusMul">ON</span>
+                        </button>
+                        <button type="button" id="opBtnDiv" onclick="toggleMathOperation('÷')"
+                            class="py-1.5 px-2.5 rounded-lg border border-emerald-400 bg-emerald-500/20 text-white font-bold flex items-center justify-between cursor-pointer">
+                            <span>✨ Tajwid</span><span id="opStatusDiv">ON</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+                    <label class="block text-xs font-hd font-bold text-purple-400 uppercase mb-2">4. GERAKAN & ATMOSFER
+                        3D:</label>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-300">Gerakan Default P1 (Jin):</span>
+                            <button type="button" id="optP1MoveBtn" onclick="toggleDefaultStyleInModal(1)"
+                                class="px-2.5 py-1 rounded bg-red-600 text-white font-bold cursor-pointer">
+                                🥊 Tinju
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-300">Gerakan Default P2 (Hwoarang):</span>
+                            <button type="button" id="optP2MoveBtn" onclick="toggleDefaultStyleInModal(2)"
+                                class="px-2.5 py-1 rounded bg-cyan-600 text-white font-bold cursor-pointer">
+                                🦵 Tendang
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-300">Partikel Kunang-Kunang & Kabut:</span>
+                            <button type="button" id="optAtmosphereBtn" onclick="toggleAtmosphereFX()"
+                                class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer">
+                                ✨ Ultra ON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-3">
+                <button type="button" onclick="openQuestionManager()"
+                    class="flex-1 py-3 px-4 rounded-xl font-hd font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400 transition cursor-pointer">
+                    📋 KELOLA BANK SOAL (<span id="menuQuestionCount">20</span>)
+                </button>
+                <button type="button" onclick="startMatch()"
+                    class="flex-[2] py-3 px-6 rounded-xl font-hd font-black text-sm bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 hover:brightness-110 text-white border border-amber-300 shadow-lg transition cursor-pointer">
+                    🔥 SIMPAN & MULAI PERTARUNGAN!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 2: QUESTION BANK MANAGER (20+ SOAL & BISA DITAMBAH)         -->
+    <!-- ================================================================= -->
+    <div id="questionModal"
+        class="modal-hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+            class="w-full max-w-2xl bg-slate-900 border-2 border-indigo-500 rounded-2xl p-5 shadow-2xl flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                <div>
+                    <h3 class="font-hd font-black text-lg text-white">📋 BANK SOAL TPA (<span
+                            id="modalTotalQuestions">20</span> SOAL)</h3>
+                    <p class="text-xs text-slate-400">Default 20 soal aktif. Anda dapat menambahkan soal kustom atau
+                        acak baru.</p>
+                </div>
+                <button type="button" onclick="closeQuestionManager()"
+                    class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">
+                    ✕ Tutup
+                </button>
+            </div>
+
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 mb-3">
+                <div class="text-xs font-hd font-bold text-amber-400 mb-2">➕ TAMBAH SOAL BUATAN SENDIRI:</div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="customQ" placeholder="Pertanyaan" class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-sm"><input id="customCorrect" placeholder="Jawaban benar" class="w-36 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-sm"><input id="customW1" placeholder="Salah 1" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-sm"><input id="customW2" placeholder="Salah 2" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-sm"><input id="customW3" placeholder="Salah 3" class="w-28 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-sm"><button type="button" onclick="addCustomQuestion()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs border border-emerald-400 cursor-pointer">+ Tambah Soal</button>
+                    <button type="button" onclick="addFiveRandomQuestions()"
+                        class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs border border-indigo-400 cursor-pointer">
+                        🎲 +5 Soal Acak
+                    </button>
+                    <button type="button" onclick="resetDefault20Questions()"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700 cursor-pointer">
+                        Reset 20 Soal
+                    </button>
+                </div>
+                <p id="customQuestionFeedback" class="text-[11px] text-emerald-400 mt-1.5 hidden"></p>
+            </div>
+
+            <div id="questionListContainer"
+                class="flex-1 overflow-y-auto space-y-1.5 pr-1 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 3: K.O. / VICTORY RESULT OVERLAY                            -->
+    <!-- ================================================================= -->
+    <div id="resultModal"
+        class="modal-hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+            class="w-full max-w-md bg-slate-900 border-2 border-amber-400 rounded-2xl p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)]">
+            <div id="resultBadge"
+                class="inline-block font-hd font-black text-xs uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-2">
+                K.O. - PERTARUNGAN SELESAI
+            </div>
+            <h2 id="resultWinnerTitle" class="font-hd font-black text-2xl sm:text-3xl arcade-title mb-2">
+                JIN KAZAMA WINS!
+            </h2>
+            <p id="resultSummaryText" class="text-xs sm:text-sm text-slate-300 mb-4">
+                Lawan berhasil dikalahkan dengan kombinasi serangan cepat!
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800 mb-5 text-xs">
+                <div class="border-r border-slate-800 pr-2">
+                    <div class="text-red-400 font-hd font-bold">JIN KAZAMA (P1)</div>
+                    <div class="text-slate-300 mt-1">Sisa HP: <strong id="resP1Hp" class="text-white">100%</strong>
+                    </div>
+                    <div class="text-slate-300">Jurus 5x Api: <strong id="resP1Specials"
+                            class="text-amber-300">0</strong></div>
+                </div>
+                <div class="pl-2">
+                    <div id="resP2Title" class="text-cyan-400 font-hd font-bold">HWOARANG</div>
+                    <div class="text-slate-300 mt-1">Sisa HP: <strong id="resP2Hp" class="text-white">0%</strong></div>
+                    <div class="text-slate-300">Jurus 5x Api: <strong id="resP2Specials"
+                            class="text-amber-300">0</strong></div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="button" onclick="openTitleScreenFromMatch()"
+                    class="flex-1 py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer">
+                    🏞️ Layar Utama
+                </button>
+                <button type="button" onclick="startMatch()"
+                    class="flex-1 py-3 rounded-xl font-hd font-black text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-red-600 hover:brightness-110 text-white border border-amber-300 shadow-lg cursor-pointer">
+                    🔄 MAIN LAGI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /********************************************************************
+         * 1. SAFE CANVAS ROUNDED RECT HELPER & SYNTHESIZED AUDIO ENGINE
+         ********************************************************************/
+        function drawSafeRoundRect(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        class ArcadeSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) { }
+            }
+            playTone(freq, type, duration, gainVal = 0.14, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) { }
+            }
+            playNoise(duration, gainVal = 0.22) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+                    noise.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+                } catch (e) { }
+            }
+            playClick() { this.playTone(620, 'triangle', 0.045, 0.08, 920); }
+            playHit(isKick) {
+                this.playNoise(0.18, 0.28);
+                this.playTone(isKick ? 140 : 185, 'sawtooth', 0.18, 0.22, 42);
+            }
+            playFireSpecial() {
+                this.playNoise(0.85, 0.48);
+                // Charge hum
+                this.playTone(180, 'sine', 0.42, 0.25, 520);
+                // Massive Kamehameha blast + lightning crackle
+                setTimeout(() => {
+                    this.playNoise(0.75, 0.52);
+                    this.playTone(420, 'sawtooth', 0.68, 0.30, 58);
+                    this.playTone(880, 'square', 0.45, 0.18, 120);
+                }, 380);
+            }
+            playWrong() {
+                this.playTone(190, 'sawtooth', 0.16, 0.16, 115);
+            }
+            playFanfare(isKO = false) {
+                const notes = isKO ? [440, 349, 293, 220] : [330, 440, 554, 659];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'square', 0.16, 0.14), idx * 90);
+                });
+            }
+        }
+
+        const sfx = new ArcadeSoundEngine();
+
+        /********************************************************************
+         * 2. GAME STATE & CONFIGURATION
+         ********************************************************************/
+        const DIFFICULTY_CONFIG = {
+            easy: { label: 'EASY (20s)', duration: 20 },
+            medium: { label: 'MEDIUM (15s)', duration: 15 },
+            hard: { label: 'HARD (10s)', duration: 10 }
+        };
+
+        const state = {
+            inTitleScreen: true,
+            hasActiveMatch: false,
+            titleMenuIndex: 1,
+            mode: '1P',              // '1P' or '2P'
+            difficulty: 'easy',      // 'easy', 'medium', 'hard'
+            enabledOps: ['+', '-', '×', '÷'],
+            atmosphereFX: true,
+            activeInputPlayer: 1,
+            questionBank: [],
+            currentQuestionIndex: 0,
+            currentQuestion: { text: '12 + 8', answer: 20 },
+            timerRemaining: 12,
+            timerMax: 12,
+            matchElapsedMs: 0,
+            isRoundActive: false,
+            isAnimatingAttack: false,
+            isGameOver: false,
+
+            p1: {
+                name: 'JIN KAZAMA',
+                hp: 100,
+                streak: 0,
+                specialsUsed: 0,
+                inputBuffer: '',
+                attackStyle: 'punch',
+                x: -3.2,
+                baseX: -3.2,
+                animState: 'idle',
+                animTimer: 0
+            },
+            p2: {
+                name: 'HWOARANG',
+                hp: 100,
+                streak: 0,
+                specialsUsed: 0,
+                inputBuffer: '',
+                attackStyle: 'kick',
+                x: 3.2,
+                baseX: 3.2,
+                animState: 'idle',
+                animTimer: 0
+            },
+
+            camUserAzimuth: 0,
+            camUserElevation: 0,
+            camZoomTarget: 0,
+            camShake: 0
+        };
+
+        /********************************************************************
+         * 3. BANK SOAL TPA: SAMBUNG AYAT, TEBAK SURAT, ARTI & URUTAN, TAJWID
+         ********************************************************************/
+        // [nama, arti, jumlah ayat, ayat-ayat berurutan]; urutan array = An-Nas (114) sampai Ad-Dhuha (93)
+        const SURAH = [
+            ['An-Nas', 'Manusia', 6, ['قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'مَلِكِ النَّاسِ', 'إِلَٰهِ النَّاسِ']],
+            ['Al-Falaq', 'Waktu Subuh', 5, ['قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', 'مِنْ شَرِّ مَا خَلَقَ', 'وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ']],
+            ['Al-Ikhlas', 'Memurnikan Keesaan Allah', 4, ['قُلْ هُوَ اللَّهُ أَحَدٌ', 'اللَّهُ الصَّمَدُ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ']],
+            ['Al-Lahab', 'Gejolak Api', 5, ['تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ', 'مَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ', 'سَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ']],
+            ['An-Nasr', 'Pertolongan', 3, ['إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ', 'وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا', 'فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ إِنَّهُ كَانَ تَوَّابًا']],
+            ['Al-Kafirun', 'Orang-orang Kafir', 6, ['قُلْ يَا أَيُّهَا الْكَافِرُونَ', 'لَا أَعْبُدُ مَا تَعْبُدُونَ', 'وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ']],
+            ['Al-Kautsar', 'Nikmat yang Banyak', 3, ['إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ', 'فَصَلِّ لِرَبِّكَ وَانْحَرْ', 'إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ']],
+            ["Al-Ma'un", 'Barang-barang yang Berguna', 7, ['أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ', 'فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ', 'وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ']],
+            ['Quraisy', 'Suku Quraisy', 4, ['لِإِيلَافِ قُرَيْشٍ', 'إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ', 'فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ']],
+            ['Al-Fil', 'Gajah', 5, ['أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ', 'أَلَمْ يَجْعَلْ كَيْدَهُمْ فِي تَضْلِيلٍ', 'وَأَرْسَلَ عَلَيْهِمْ طَيْرًا أَبَابِيلَ']],
+            ['Al-Humazah', 'Pengumpat', 9, ['وَيْلٌ لِكُلِّ هُمَزَةٍ لُمَزَةٍ', 'الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ', 'يَحْسَبُ أَنَّ مَالَهُ أَخْلَدَهُ']],
+            ['Al-Asr', 'Waktu', 3, ['وَالْعَصْرِ', 'إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ']],
+            ['At-Takatsur', 'Bermegah-megahan', 8, ['أَلْهَاكُمُ التَّكَاثُرُ', 'حَتَّىٰ زُرْتُمُ الْمَقَابِرَ', 'كَلَّا سَوْفَ تَعْلَمُونَ']],
+            ["Al-Qari'ah", 'Hari Kiamat', 11, ['الْقَارِعَةُ', 'مَا الْقَارِعَةُ', 'وَمَا أَدْرَاكَ مَا الْقَارِعَةُ']],
+            ["Al-'Adiyat", 'Kuda Perang', 11, ['وَالْعَادِيَاتِ ضَبْحًا', 'فَالْمُورِيَاتِ قَدْحًا', 'فَالْمُغِيرَاتِ صُبْحًا']],
+            ['Az-Zalzalah', 'Kegoncangan', 8, ['إِذَا زُلْزِلَتِ الْأَرْضُ زِلْزَالَهَا', 'وَأَخْرَجَتِ الْأَرْضُ أَثْقَالَهَا', 'وَقَالَ الْإِنْسَانُ مَا لَهَا']],
+            ['Al-Bayyinah', 'Bukti yang Nyata', 8, ['رَسُولٌ مِنَ اللَّهِ يَتْلُو صُحُفًا مُطَهَّرَةً', 'فِيهَا كُتُبٌ قَيِّمَةٌ']],
+            ['Al-Qadr', 'Kemuliaan', 5, ['إِنَّا أَنْزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ', 'وَمَا أَدْرَاكَ مَا لَيْلَةُ الْقَدْرِ', 'لَيْلَةُ الْقَدْرِ خَيْرٌ مِنْ أَلْفِ شَهْرٍ']],
+            ["Al-'Alaq", 'Segumpal Darah', 19, ['اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ', 'خَلَقَ الْإِنْسَانَ مِنْ عَلَقٍ', 'اقْرَأْ وَرَبُّكَ الْأَكْرَمُ']],
+            ['At-Tin', 'Buah Tin', 8, ['وَالتِّينِ وَالزَّيْتُونِ', 'وَطُورِ سِينِينَ', 'وَهَٰذَا الْبَلَدِ الْأَمِينِ']],
+            ['Al-Insyirah', 'Kelapangan', 8, ['أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ', 'وَوَضَعْنَا عَنْكَ وِزْرَكَ', 'الَّذِي أَنْقَضَ ظَهْرَكَ']],
+            ['Ad-Dhuha', 'Waktu Dhuha', 11, ['وَالضُّحَىٰ', 'وَاللَّيْلِ إِذَا سَجَىٰ', 'مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ']]
+        ];
+
+        // [pertanyaan ({{...}} = tulisan Arab), jawaban benar, [3 jawaban salah]] - bahasa sederhana untuk anak TPA
+        const TAJWID = [
+            ['Apa arti "tajwid"?', "Membaca Al-Qur'an dengan baik dan benar", ["Membaca Al-Qur'an dengan cepat", "Menulis Al-Qur'an dengan indah", "Menghafal Al-Qur'an"]],
+            ['Huruf qalqalah (dibaca memantul) adalah...', 'ق ط ب ج د', ['ا ه ع ح غ خ', 'ي ن م و', 'ل ر']],
+            ['Nun mati ({{نْ}}) bertemu huruf {{ب}}, dibaca "m" dengan dengung. Namanya?', 'Iqlab', ['Izhar', 'Ikhfa', 'Idgham']],
+            ["Pada {{مِنْ عَلَقٍ}} (Al-'Alaq), nun mati bertemu huruf {{ع}}. Hukum bacaannya?", 'Izhar Halqi', ['Iqlab', 'Ikhfa Haqiqi', 'Idgham Bighunnah']],
+            ['Pada {{مِنْ شَرِّ}} (Al-Falaq), nun mati bertemu huruf {{ش}}. Dibaca samar dan dengung. Namanya?', 'Ikhfa Haqiqi', ['Izhar Halqi', 'Iqlab', 'Idgham Bilaghunnah']],
+            ['Nun mati bertemu huruf {{ي ن م و}}, dimasukkan dan berdengung. Namanya?', 'Idgham Bighunnah', ['Idgham Bilaghunnah', 'Izhar Halqi', 'Iqlab']],
+            ['Nun mati bertemu huruf {{ل}} atau {{ر}}, dimasukkan tanpa dengung. Namanya?', 'Idgham Bilaghunnah', ['Idgham Bighunnah', 'Ikhfa Haqiqi', 'Izhar Halqi']],
+            ["Mad Thabi'i dibaca panjang berapa harakat?", '2 harakat', ['4 harakat', '6 harakat', '1 harakat']],
+            ["Pada kata {{أَدْرَاكَ}} (Al-Qari'ah), ada alif setelah fathah. Dibaca panjang. Namanya?", "Mad Thabi'i", ['Qalqalah', 'Ghunnah', 'Iqlab']],
+            ['Tanda {{بَّ}} (garis seperti huruf w di atas huruf) namanya...', 'Tasydid', ['Sukun', 'Fathah', 'Kasrah']],
+            ['Tanda {{بْ}} (lingkaran kecil di atas huruf) namanya...', 'Sukun', ['Tasydid', 'Dhammah', 'Fathah']],
+            ['Nun atau mim bertasydid, seperti {{إِنَّ}}, dibaca dengung. Namanya?', 'Ghunnah', ['Qalqalah', 'Iqlab', 'Izhar']],
+            ['Pada {{وَتَبَّ}} (Al-Lahab), huruf {{بّ}} di akhir ayat dibaca memantul. Namanya?', 'Qalqalah', ['Ghunnah', 'Iqlab', "Mad Thabi'i"]],
+            ['Mim mati ({{مْ}}) bertemu huruf {{ب}}, dibaca samar di bibir. Namanya?', 'Ikhfa Syafawi', ['Izhar Syafawi', 'Idgham Mimi', 'Iqlab']],
+            ['Huruf Izhar Halqi (huruf tenggorokan) ada...', '6 huruf', ['5 huruf', '15 huruf', '4 huruf']],
+            ['Huruf Ikhfa Haqiqi ada...', '15 huruf', ['6 huruf', '5 huruf', '4 huruf']]
+        ];
+
+        const KIND_LABEL = { sambung: '📖 SAMBUNG AYAT', tebak: '🕌 TEBAK SURAT', arti: '🔢 ARTI & URUTAN SURAT', tajwid: '✨ TAJWID', custom: '📝 SOAL KHUSUS' };
+        const rnd = a => a[Math.floor(Math.random() * a.length)];
+        const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const isAr = t => /[\u0600-\u06FF]/.test(t) && !/[A-Za-z]/.test(t);
+        const fmt = t => isAr(t) ? `<span class="ar">${esc(t)}</span>` : esc(t).replace(/\{\{(.+?)\}\}/g, '<span class="ar">$1</span>');
+
+        // urut berdasarkan "kemiripan": easy = acak, medium/hard = surat yang berdekatan lebih sering muncul sebagai pengecoh
+        function nearOrder(items, idx, diff) {
+            const spread = diff === 'easy' ? 99 : diff === 'medium' ? 6 : 2;
+            return items.map(it => [Math.abs(it.s - idx) + Math.random() * spread, it]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        }
+        function pickWrong(items, idx, diff, bad) {
+            const out = [];
+            nearOrder(items, idx, diff).forEach(it => { if (out.length < 3 && !bad.includes(it.t) && !out.includes(it.t)) out.push(it.t); });
+            return out;
+        }
+        function numWrong(n, label) {
+            return shuf([n - 3, n - 2, n - 1, n + 1, n + 2, n + 3].filter(x => x > 0)).slice(0, 3).map(label);
+        }
+
+        function generateSingleQuestion(diffKey) {
+            const diff = diffKey || 'easy';
+            const kinds = { '+': 'sambung', '-': 'tebak', '×': 'arti', '÷': 'tajwid' };
+            const ops = (state.enabledOps && state.enabledOps.length) ? state.enabledOps : ['+', '-', '×', '÷'];
+            const kind = kinds[rnd(ops)];
+            const i = Math.floor(Math.random() * SURAH.length);
+            const [name, arti, jml, ayat] = SURAH[i];
+            const allAyat = [], allNames = [], allArti = [];
+            SURAH.forEach((x, k) => { x[3].forEach(v => allAyat.push({ t: v, s: k })); allNames.push({ t: x[0], s: k }); allArti.push({ t: x[1], s: k }); });
+
+            if (kind === 'sambung') {
+                const j = Math.floor(Math.random() * (ayat.length - 1));
+                return { kind, instr: diff === 'easy' ? `Surat ${name}: sambung ayat berikutnya!` : 'Sambung ayat berikutnya!', arab: ayat[j],
+                    text: `${name}: ${ayat[j]} ...`, correct: ayat[j + 1], wrong: pickWrong(allAyat, i, diff, [ayat[j], ayat[j + 1]]) };
+            }
+            if (kind === 'tebak') {
+                const j = diff === 'easy' ? 0 : Math.floor(Math.random() * ayat.length);
+                return { kind, instr: 'Ayat ini terdapat di surat...?', arab: ayat[j], text: `Tebak surat: ${ayat[j]}`, correct: name, wrong: pickWrong(allNames, i, diff, [name]) };
+            }
+            if (kind === 'arti') {
+                const t = Math.floor(Math.random() * 4);
+                if (t === 0) return { kind, instr: `Surat apa yang artinya "${arti}"?`, arab: '', text: `Arti "${arti}"`, correct: name, wrong: pickWrong(allNames, i, diff, [name]) };
+                if (t === 1) return { kind, instr: `Apa arti nama surat ${name}?`, arab: '', text: `Arti surat ${name}`, correct: arti, wrong: pickWrong(allArti, i, diff, [arti]) };
+                if (t === 2) return { kind, instr: `Surat ${name} terdiri dari berapa ayat?`, arab: '', text: `Jumlah ayat ${name}`, correct: `${jml} ayat`, wrong: numWrong(jml, x => `${x} ayat`) };
+                return { kind, instr: `Surat ${name} adalah surat ke berapa di Al-Qur'an?`, arab: '', text: `Urutan surat ${name}`, correct: `Surat ke-${114 - i}`, wrong: numWrong(114 - i, x => `Surat ke-${x}`) };
+            }
+            const [q, c, w] = rnd(TAJWID);
+            return { kind: 'tajwid', instr: q, arab: '', text: q.replace(/\{\{|\}\}/g, ''), correct: c, wrong: w };
+        }
+
+        function generateQuestionBank(count = 20) {
+            state.questionBank = [];
+            const seen = new Set();
+            for (let i = 0; i < count; i++) {
+                let q;
+                for (let t = 0; t < 12; t++) { q = generateSingleQuestion(state.difficulty); if (!seen.has(q.text)) break; }
+                seen.add(q.text);
+                state.questionBank.push(q);
+            }
+            updateQuestionCountBadges();
+        }
+
+        function renderQuestionUI() {
+            const q = state.currentQuestion;
+            document.getElementById('mathQuestionDisplay').innerHTML =
+                `<div class="text-[12px] sm:text-sm font-bold text-white" style="font-family:'Chakra Petch',sans-serif;letter-spacing:0">${fmt(q.instr)}</div>` +
+                (q.arab ? `<div class="q-arab ar">${esc(q.arab)}</div>` : '');
+            const sub = document.getElementById('questionSubHeader');
+            if (sub) sub.textContent = (KIND_LABEL[q.kind] || 'SOAL') + (state.mode === '2P' ? ' • REBUTAN!' : ` • ${DIFFICULTY_CONFIG[state.difficulty].duration} DETIK`);
+            [1, 2].forEach(p => {
+                const lab = (p === 2 && state.mode === '2P') ? ['7', '8', '9', '0'] : ['1', '2', '3', '4'];
+                for (let k = 0; k < 4; k++) {
+                    const b = document.getElementById(`p${p}Key_${k}`);
+                    if (!b) continue;
+                    b.style.display = q.opts[k] == null ? 'none' : '';
+                    if (q.opts[k] != null) {
+                        b.querySelector('.ch-l').textContent = lab[k];
+                        b.querySelector('.ch-t').innerHTML = fmt(q.opts[k]);
+                    }
+                }
+            });
+        }
+
+        function pickChoice(playerNum, idx) {
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+            if (idx < 0 || idx >= state.currentQuestion.opts.length) return;
+            (playerNum === 1 ? state.p1 : state.p2).inputBuffer = String(idx);
+            sfx.playClick();
+            flashNumpadButton(playerNum, idx);
+            submitPlayerAnswer(playerNum);
+        }
+
+        function updateQuestionCountBadges() {
+            const count = state.questionBank.length;
+            ['totalQuestionsBadge', 'menuQuestionCount', 'modalTotalQuestions', 'titleMenuQuestionCount', 'totalQCountText'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = count;
+            });
+            const titleQ = document.getElementById('titleBadgeQuestions');
+            if (titleQ) titleQ.textContent = `📋 ${count} Soal Aktif`;
+        }
+
+        function renderQuestionManagerList() {
+            const container = document.getElementById('questionListContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            state.questionBank.forEach((q, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 text-xs';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-hd font-bold text-slate-400">#${idx + 1}</span>
+                        <span class="font-hd font-bold text-white text-sm"><span class="text-amber-300">[${KIND_LABEL[q.kind] || "Soal"}]</span> ${esc(q.text)} → <span class="text-emerald-400">${esc(q.correct)}</span></span>
+                    </div>
+                    <button type="button" onclick="removeQuestionAt(${idx})" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 cursor-pointer">
+                        Hapus
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+            updateQuestionCountBadges();
+        }
+
+        function addCustomQuestion() {
+            const g = id => ((document.getElementById(id) || {}).value || '').trim();
+            const q = g('customQ'), c = g('customCorrect'), w = [g('customW1'), g('customW2'), g('customW3')].filter(Boolean);
+            const fb = document.getElementById('customQuestionFeedback');
+            if (!q || !c || w.length < 1) {
+                if (fb) { fb.textContent = '⚠️ Isi pertanyaan, jawaban benar, dan minimal 1 jawaban salah.'; fb.classList.remove('hidden'); }
+                return;
+            }
+            state.questionBank.push({ kind: 'custom', instr: q, arab: '', text: q, correct: c, wrong: w });
+            ['customQ', 'customCorrect', 'customW1', 'customW2', 'customW3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            sfx.playClick();
+            renderQuestionManagerList();
+            if (fb) { fb.textContent = `✅ Soal berhasil ditambahkan! Total: ${state.questionBank.length} soal.`; fb.classList.remove('hidden'); }
+        }
+
+        function addFiveRandomQuestions() {
+            for (let i = 0; i < 5; i++) {
+                state.questionBank.push(generateSingleQuestion(state.difficulty));
+            }
+            sfx.playClick();
+            renderQuestionManagerList();
+        }
+
+        function removeQuestionAt(idx) {
+            if (state.questionBank.length <= 1) return;
+            state.questionBank.splice(idx, 1);
+            sfx.playClick();
+            renderQuestionManagerList();
+        }
+
+        function resetDefault20Questions() {
+            generateQuestionBank(20);
+            sfx.playClick();
+            renderQuestionManagerList();
+        }
+
+        function openQuestionManager() {
+            sfx.playClick();
+            renderQuestionManagerList();
+            document.getElementById('questionModal').classList.remove('modal-hidden');
+        }
+
+        function closeQuestionManager() {
+            sfx.playClick();
+            document.getElementById('questionModal').classList.add('modal-hidden');
+        }
+
+        /********************************************************************
+         * 4. UI SYNCHRONIZATION, TITLE SCREEN & SETTINGS HANDLERS
+         ********************************************************************/
+        function syncModeAndDiffUI() {
+            const is1P = state.mode === '1P';
+            const top1P = document.getElementById('topBtn1P');
+            const top2P = document.getElementById('topBtn2P');
+            if (top1P && top2P) {
+                top1P.className = is1P
+                    ? 'text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 transition cursor-pointer'
+                    : 'text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer';
+                top2P.className = !is1P
+                    ? 'text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md bg-cyan-400 text-slate-950 transition cursor-pointer'
+                    : 'text-[11px] font-hd font-bold px-2.5 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer';
+            }
+
+            const dEasy = document.getElementById('topDiffEasy');
+            const dMed = document.getElementById('topDiffMed');
+            const dHard = document.getElementById('topDiffHard');
+            if (dEasy && dMed && dHard) {
+                dEasy.className = state.difficulty === 'easy'
+                    ? 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950 transition cursor-pointer'
+                    : 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer';
+                dMed.className = state.difficulty === 'medium'
+                    ? 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 transition cursor-pointer'
+                    : 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer';
+                dHard.className = state.difficulty === 'hard'
+                    ? 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md bg-rose-500 text-white transition cursor-pointer'
+                    : 'text-[11px] font-hd font-bold px-2 py-0.5 rounded-md text-slate-300 hover:text-white transition cursor-pointer';
+            }
+
+            const m1P = document.getElementById('modeBtn1P');
+            const m2P = document.getElementById('modeBtn2P');
+            if (m1P && m2P) {
+                m1P.className = is1P
+                    ? 'p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 text-left transition cursor-pointer'
+                    : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-left transition cursor-pointer';
+                m2P.className = !is1P
+                    ? 'p-3 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 text-left transition cursor-pointer'
+                    : 'p-3 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-left transition cursor-pointer';
+            }
+
+            const btns = {
+                easy: document.getElementById('diffBtnEasy'),
+                medium: document.getElementById('diffBtnMedium'),
+                hard: document.getElementById('diffBtnHard')
+            };
+            Object.keys(btns).forEach(k => {
+                if (btns[k]) btns[k].className = 'p-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/70 text-center transition cursor-pointer';
+            });
+            if (state.difficulty === 'easy' && btns.easy) btns.easy.className = 'p-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-center transition cursor-pointer';
+            if (state.difficulty === 'medium' && btns.medium) btns.medium.className = 'p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/20 text-center transition cursor-pointer';
+            if (state.difficulty === 'hard' && btns.hard) btns.hard.className = 'p-2.5 rounded-xl border-2 border-rose-400 bg-rose-500/20 text-center transition cursor-pointer';
+
+            // Sync Title Screen Labels & Badges
+            const titleModeText = document.getElementById('titleMenuModeText');
+            const titleBadgeMode = document.getElementById('titleBadgeMode');
+            if (titleModeText) {
+                titleModeText.textContent = is1P ? '‹ 1 Player (vs Bot) ›' : '‹ 2 Player (vs Teman) ›';
+                titleModeText.className = is1P ? 'text-amber-300' : 'text-cyan-300';
+            }
+            if (titleBadgeMode) {
+                titleBadgeMode.textContent = is1P ? '🥊 Mode: 1 Player (vs Bot)' : '⚡ Mode: 2 Player (vs Teman)';
+            }
+
+            const diffNames = { easy: 'Easy (20 Detik)', medium: 'Medium (15 Detik)', hard: 'Hard (10 Detik)' };
+            const diffColors = { easy: 'text-emerald-300', medium: 'text-amber-300', hard: 'text-rose-400' };
+            const titleDiffText = document.getElementById('titleMenuDiffText');
+            const titleBadgeDiff = document.getElementById('titleBadgeDiff');
+            if (titleDiffText) {
+                titleDiffText.textContent = `‹ ${diffNames[state.difficulty]} ›`;
+                titleDiffText.className = diffColors[state.difficulty];
+            }
+            if (titleBadgeDiff) {
+                titleBadgeDiff.textContent = `⏱️ Level: ${diffNames[state.difficulty]}`;
+            }
+
+            const titleBadgeOps = document.getElementById('titleBadgeOps');
+            if (titleBadgeOps) {
+                titleBadgeOps.textContent = `📚 Jenis Soal: ${state.enabledOps.length}/4 aktif`;
+            }
+        }
+
+        function setTitleMenuIndex(idx) {
+            state.titleMenuIndex = idx;
+            const ids = [
+                'titleMenuItemContinue',
+                'titleMenuItemStart',
+                'titleMenuItemMode',
+                'titleMenuItemDiff',
+                'titleMenuItemOptions',
+                'titleMenuItemBank'
+            ];
+            ids.forEach((id, i) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (i === idx) el.classList.add('active-item');
+                else el.classList.remove('active-item');
+            });
+        }
+
+        function cycleTitleMode() {
+            sfx.playClick();
+            state.mode = state.mode === '1P' ? '2P' : '1P';
+            syncModeAndDiffUI();
+        }
+
+        function cycleTitleDifficulty() {
+            sfx.playClick();
+            const order = ['easy', 'medium', 'hard'];
+            const nextIdx = (order.indexOf(state.difficulty) + 1) % order.length;
+            state.difficulty = order[nextIdx];
+            generateQuestionBank(Math.max(20, state.questionBank.length));
+            syncModeAndDiffUI();
+        }
+
+        function toggleMathOperation(opSymbol) {
+            sfx.playClick();
+            const idx = state.enabledOps.indexOf(opSymbol);
+            if (idx !== -1) {
+                if (state.enabledOps.length <= 1) return;
+                state.enabledOps.splice(idx, 1);
+            } else {
+                state.enabledOps.push(opSymbol);
+            }
+            const map = {
+                '+': { btn: 'opBtnAdd', status: 'opStatusAdd' },
+                '-': { btn: 'opBtnSub', status: 'opStatusSub' },
+                '×': { btn: 'opBtnMul', status: 'opStatusMul' },
+                '÷': { btn: 'opBtnDiv', status: 'opStatusDiv' }
+            };
+            Object.keys(map).forEach(k => {
+                const active = state.enabledOps.includes(k);
+                const btnEl = document.getElementById(map[k].btn);
+                const stEl = document.getElementById(map[k].status);
+                if (btnEl && stEl) {
+                    btnEl.className = active
+                        ? 'py-1.5 px-2.5 rounded-lg border border-emerald-400 bg-emerald-500/20 text-white font-bold flex items-center justify-between cursor-pointer'
+                        : 'py-1.5 px-2.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-500 font-bold flex items-center justify-between cursor-pointer';
+                    stEl.textContent = active ? 'ON' : 'OFF';
+                }
+            });
+            generateQuestionBank(Math.max(20, state.questionBank.length));
+            syncModeAndDiffUI();
+        }
+
+        function toggleDefaultStyleInModal(playerNum) {
+            const fighter = playerNum === 1 ? state.p1 : state.p2;
+            const nextStyle = fighter.attackStyle === 'punch' ? 'kick' : 'punch';
+            setPreferredMove(playerNum, nextStyle);
+            const btn = document.getElementById(playerNum === 1 ? 'optP1MoveBtn' : 'optP2MoveBtn');
+            if (btn) {
+                btn.textContent = nextStyle === 'punch' ? '🥊 Tinju' : '🦵 Tendang';
+            }
+        }
+
+        function toggleAtmosphereFX() {
+            sfx.playClick();
+            state.atmosphereFX = !state.atmosphereFX;
+            const btn = document.getElementById('optAtmosphereBtn');
+            if (btn) {
+                btn.textContent = state.atmosphereFX ? '✨ Ultra ON' : '⚡ Performa';
+                btn.className = state.atmosphereFX
+                    ? 'px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer'
+                    : 'px-2.5 py-1 rounded bg-slate-700 text-slate-300 font-bold cursor-pointer';
+            }
+            if (sanctuaryMistGroup) sanctuaryMistGroup.visible = state.atmosphereFX;
+        }
+
+        function launchMatchFromTitle() {
+            sfx.init();
+            startMatch();
+        }
+
+        function openTitleScreenFromMatch() {
+            sfx.playClick();
+            state.inTitleScreen = true;
+            state.isRoundActive = false;
+
+            document.getElementById('menuModal').classList.add('modal-hidden');
+            document.getElementById('resultModal').classList.add('modal-hidden');
+            document.getElementById('questionModal').classList.add('modal-hidden');
+
+            document.getElementById('cinematicTitleScreen').classList.remove('title-screen-hidden');
+            document.getElementById('topBattleHeader').classList.add('hidden');
+            document.getElementById('battleHudOverlay').classList.add('hidden');
+            document.getElementById('controlsSection').classList.add('hidden');
+
+            const contBtn = document.getElementById('titleMenuItemContinue');
+            if (contBtn) {
+                if (state.hasActiveMatch && !state.isGameOver) {
+                    contBtn.classList.remove('hidden');
+                    setTitleMenuIndex(0);
+                } else {
+                    contBtn.classList.add('hidden');
+                    setTitleMenuIndex(1);
+                }
+            }
+            setTimeout(handleResize3D, 30);
+        }
+
+        function resumeMatchFromTitle() {
+            if (!state.hasActiveMatch || state.isGameOver) {
+                startMatch();
+                return;
+            }
+            sfx.playClick();
+            state.inTitleScreen = false;
+            state.isRoundActive = true;
+            document.getElementById('cinematicTitleScreen').classList.add('title-screen-hidden');
+            document.getElementById('topBattleHeader').classList.remove('hidden');
+            document.getElementById('battleHudOverlay').classList.remove('hidden');
+            document.getElementById('controlsSection').classList.remove('hidden');
+            setTimeout(handleResize3D, 30);
+        }
+
+        function quickSetMode(mode) {
+            sfx.playClick();
+            state.mode = mode;
+            syncModeAndDiffUI();
+            startMatch();
+        }
+
+        function quickSetDifficulty(diffKey) {
+            sfx.playClick();
+            state.difficulty = diffKey;
+            syncModeAndDiffUI();
+            generateQuestionBank(Math.max(20, state.questionBank.length));
+            startMatch();
+        }
+
+        function selectMode(mode) {
+            sfx.playClick();
+            state.mode = mode;
+            syncModeAndDiffUI();
+        }
+
+        function selectDifficulty(diffKey) {
+            sfx.playClick();
+            state.difficulty = diffKey;
+            syncModeAndDiffUI();
+            generateQuestionBank(Math.max(20, state.questionBank.length));
+        }
+
+        function openMainMenu() {
+            sfx.playClick();
+            syncModeAndDiffUI();
+            document.getElementById('menuModal').classList.remove('modal-hidden');
+        }
+
+        function closeMainMenu() {
+            sfx.playClick();
+            document.getElementById('menuModal').classList.add('modal-hidden');
+        }
+
+        function setActiveInputPlayer(playerNum) {
+            state.activeInputPlayer = playerNum;
+        }
+
+        function setPreferredMove(playerNum, style) {
+            sfx.playClick();
+            const fighter = playerNum === 1 ? state.p1 : state.p2;
+            fighter.attackStyle = style;
+            if (playerNum === 1) {
+                document.getElementById('p1StylePunch').className = style === 'punch'
+                    ? 'px-1.5 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] cursor-pointer'
+                    : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer';
+                document.getElementById('p1StyleKick').className = style === 'kick'
+                    ? 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer'
+                    : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer';
+            } else {
+                document.getElementById('p2StylePunch').className = style === 'punch'
+                    ? 'px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold text-[10px] cursor-pointer'
+                    : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer';
+                document.getElementById('p2StyleKick').className = style === 'kick'
+                    ? 'px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold text-[10px] cursor-pointer'
+                    : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold text-[10px] cursor-pointer';
+            }
+        }
+
+        function toggleSound() {
+            sfx.enabled = !sfx.enabled;
+            const btn = document.getElementById('btnSoundToggle');
+            if (btn) btn.textContent = sfx.enabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+            const titleBtn = document.getElementById('titleSoundBtn');
+            if (titleBtn) titleBtn.textContent = sfx.enabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+            if (sfx.enabled) sfx.playClick();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => { });
+            } else {
+                document.exitFullscreen().catch(() => { });
+            }
+        }
+
+        function resetCameraView() {
+            sfx.playClick();
+            state.camUserAzimuth = 0;
+            state.camUserElevation = 0;
+        }
+
+        /********************************************************************
+         * 5. MATCH FLOW, COMBAT LOGIC & 5-STREAK FIRE SPECIAL
+         ********************************************************************/
+        function startMatch() {
+            sfx.playFanfare(false);
+            state.inTitleScreen = false;
+            state.hasActiveMatch = true;
+
+            document.getElementById('cinematicTitleScreen').classList.add('title-screen-hidden');
+            document.getElementById('topBattleHeader').classList.remove('hidden');
+            document.getElementById('battleHudOverlay').classList.remove('hidden');
+            document.getElementById('controlsSection').classList.remove('hidden');
+
+            document.getElementById('menuModal').classList.add('modal-hidden');
+            document.getElementById('resultModal').classList.add('modal-hidden');
+            document.getElementById('questionModal').classList.add('modal-hidden');
+
+            if (state.questionBank.length === 0) {
+                generateQuestionBank(20);
+            }
+
+            const cfg = DIFFICULTY_CONFIG[state.difficulty];
+            state.timerMax = cfg.duration;
+            state.timerRemaining = cfg.duration;
+            state.currentQuestionIndex = 0;
+            state.matchElapsedMs = 0;
+            state.isGameOver = false;
+            state.isAnimatingAttack = false;
+
+            state.p1.hp = 100;
+            state.p1.streak = 0;
+            state.p1.specialsUsed = 0;
+            state.p1.inputBuffer = '';
+            state.p1.x = state.p1.baseX;
+            state.p1.animState = 'idle';
+
+            state.p2.hp = 100;
+            state.p2.streak = 0;
+            state.p2.specialsUsed = 0;
+            state.p2.inputBuffer = '';
+            state.p2.x = state.p2.baseX;
+            state.p2.animState = 'idle';
+
+            const grid = document.getElementById('controlPanelsGrid');
+            const p2Card = document.getElementById('p2ControlCard');
+            const p2NameLabel = document.getElementById('p2NameLabel');
+            const topRightModeText = document.getElementById('topRightModeText');
+            const p1KeyHint = document.getElementById('p1KeyHint');
+            const qSubHeader = document.getElementById('questionSubHeader');
+
+            if (state.mode === '2P') {
+                grid.className = 'control-grid-2p';
+                p2Card.classList.remove('hidden');
+                p2NameLabel.textContent = 'HWOARANG (P2)';
+                topRightModeText.textContent = '2P VERSUS RACE';
+                p1KeyHint.innerHTML = 'Tekan <kbd class="bg-slate-800 px-1 rounded text-amber-300">1 2 3 4</kbd>';
+                qSubHeader.textContent = 'CEPET-CEPETAN! SIAPA CEPAT & BENAR DIA MENYERANG!';
+            } else {
+                grid.className = 'control-grid-1p';
+                p2Card.classList.add('hidden');
+                p2NameLabel.textContent = 'HWOARANG (BOT)';
+                topRightModeText.textContent = '1P VS CPU BOT';
+                p1KeyHint.innerHTML = 'Tekan <kbd class="bg-slate-800 px-1 rounded text-amber-300">1 2 3 4</kbd> / tap jawaban';
+                qSubHeader.textContent = `JAWAB SEBELUM ${cfg.duration} DETIK HABIS!`;
+            }
+
+            syncModeAndDiffUI();
+            updateHUD();
+            loadNextQuestion();
+            setBanner('STAGE 4 - FIGHT!', 'amber');
+            setTimeout(handleResize3D, 30);
+        }
+
+        function loadNextQuestion() {
+            if (state.isGameOver) return;
+            if (state.currentQuestionIndex >= state.questionBank.length) {
+                for (let i = 0; i < 5; i++) {
+                    state.questionBank.push(generateSingleQuestion(state.difficulty));
+                }
+                updateQuestionCountBadges();
+            }
+
+            const bq = state.questionBank[state.currentQuestionIndex];
+            const opts = shuf([bq.correct, ...bq.wrong]);
+            state.currentQuestion = { ...bq, opts, answer: opts.indexOf(bq.correct), answerText: bq.correct };
+            document.getElementById('currentQIndexText').textContent = state.currentQuestionIndex + 1;
+            document.getElementById('totalQCountText').textContent = state.questionBank.length;
+            renderQuestionUI();
+
+            const card = document.getElementById('questionBoxCard');
+            card.classList.add('scale-105');
+            setTimeout(() => card.classList.remove('scale-105'), 160);
+
+            state.p1.inputBuffer = '';
+            state.p2.inputBuffer = '';
+            renderInputBuffers();
+
+            state.timerMax = DIFFICULTY_CONFIG[state.difficulty].duration;
+            state.timerRemaining = state.timerMax;
+            state.isRoundActive = true;
+        }
+
+        function renderInputBuffers() {
+            const p1El = document.getElementById('p1AnswerText');
+            const p2El = document.getElementById('p2AnswerText');
+            if (p1El) {
+                p1El.textContent = state.p1.inputBuffer.length > 0 ? state.p1.inputBuffer : 'Ketik Angka...';
+                p1El.className = state.p1.inputBuffer.length > 0
+                    ? 'font-hd font-black text-base sm:text-lg text-white tracking-widest truncate'
+                    : 'font-hd font-bold text-xs sm:text-sm text-slate-500 tracking-wider truncate';
+            }
+            if (p2El) {
+                p2El.textContent = state.p2.inputBuffer.length > 0 ? state.p2.inputBuffer : 'Ketik Angka...';
+                p2El.className = state.p2.inputBuffer.length > 0
+                    ? 'font-hd font-black text-base sm:text-lg text-white tracking-widest truncate'
+                    : 'font-hd font-bold text-xs sm:text-sm text-slate-500 tracking-wider truncate';
+            }
+        }
+
+        function flashNumpadButton(playerNum, keyChar) {
+            const btn = document.getElementById(`p${playerNum}Key_${keyChar}`);
+            if (!btn) return;
+            btn.classList.add('key-pressed');
+            setTimeout(() => btn.classList.remove('key-pressed'), 120);
+        }
+
+        function pressDigit(playerNum, char) {
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+            const fighter = playerNum === 1 ? state.p1 : state.p2;
+            if (char === '-') {
+                if (fighter.inputBuffer.startsWith('-')) {
+                    fighter.inputBuffer = fighter.inputBuffer.slice(1);
+                } else {
+                    fighter.inputBuffer = '-' + fighter.inputBuffer;
+                }
+            } else if (fighter.inputBuffer.length < 6) {
+                fighter.inputBuffer += char;
+            }
+            sfx.playClick();
+            flashNumpadButton(playerNum, char);
+            renderInputBuffers();
+        }
+
+        function clearDigit(playerNum) {
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+            const fighter = playerNum === 1 ? state.p1 : state.p2;
+            fighter.inputBuffer = fighter.inputBuffer.slice(0, -1);
+            sfx.playClick();
+            flashNumpadButton(playerNum, 'del');
+            renderInputBuffers();
+        }
+
+        function submitPlayerAnswer(playerNum) {
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+            const fighter = playerNum === 1 ? state.p1 : state.p2;
+            const raw = fighter.inputBuffer.trim();
+            if (raw === '' || raw === '-') return;
+
+            const numericAnswer = parseInt(raw, 10);
+            if (isNaN(numericAnswer)) return;
+
+            const isCorrect = numericAnswer === state.currentQuestion.answer;
+
+            if (state.mode === '1P') {
+                if (isCorrect) {
+                    state.p1.streak += 1;
+                    state.p2.streak = 0;
+                    const isSpecial = state.p1.streak >= 5;
+                    if (isSpecial) {
+                        state.p1.streak = 0;
+                        state.p1.specialsUsed += 1;
+                    }
+                    executeAttackSequence(1, 2, isSpecial, 'BENAR! HEBAT! ⭐');
+                } else {
+                    sfx.playWrong();
+                    state.p1.streak = 0;
+                    state.p2.streak += 1;
+                    const botSpecial = state.p2.streak >= 5;
+                    if (botSpecial) {
+                        state.p2.streak = 0;
+                        state.p2.specialsUsed += 1;
+                    }
+                    executeAttackSequence(2, 1, botSpecial, `SALAH! Yang benar: ${state.currentQuestion.answerText}`);
+                }
+            } else {
+                const opponentNum = playerNum === 1 ? 2 : 1;
+                const attacker = playerNum === 1 ? state.p1 : state.p2;
+                const defender = playerNum === 1 ? state.p2 : state.p1;
+
+                if (isCorrect) {
+                    attacker.streak += 1;
+                    defender.streak = 0;
+                    const isSpecial = attacker.streak >= 5;
+                    if (isSpecial) {
+                        attacker.streak = 0;
+                        attacker.specialsUsed += 1;
+                    }
+                    executeAttackSequence(playerNum, opponentNum, isSpecial, `P${playerNum} (${attacker.name}) CEPAT & BENAR!`);
+                } else {
+                    sfx.playWrong();
+                    attacker.streak = 0;
+                    defender.streak += 1;
+                    const counterSpecial = defender.streak >= 5;
+                    if (counterSpecial) {
+                        defender.streak = 0;
+                        defender.specialsUsed += 1;
+                    }
+                    executeAttackSequence(opponentNum, playerNum, counterSpecial, `P${playerNum} SALAH! P${opponentNum} MENYERANG BALIK!`);
+                }
+            }
+        }
+
+        function handleTimeoutExpired() {
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+            sfx.playWrong();
+
+            if (state.mode === '1P') {
+                state.p1.streak = 0;
+                state.p2.streak += 1;
+                const botSpecial = state.p2.streak >= 5;
+                if (botSpecial) {
+                    state.p2.streak = 0;
+                    state.p2.specialsUsed += 1;
+                }
+                executeAttackSequence(2, 1, botSpecial, `WAKTU HABIS! BOT MENYERANG!`);
+            } else {
+                state.p1.streak = 0;
+                state.p2.streak = 0;
+                state.isRoundActive = false;
+                updateHUD();
+                setBanner(`⏰ WAKTU HABIS! JAWABAN: ${state.currentQuestion.answerText}`, 'rose');
+                setTimeout(() => {
+                    state.currentQuestionIndex += 1;
+                    loadNextQuestion();
+                }, 1250);
+            }
+        }
+
+        function executeAttackSequence(attackerNum, defenderNum, isSpecialJurus, reasonBanner) {
+            state.isRoundActive = false;
+            state.isAnimatingAttack = true;
+
+            const attacker = attackerNum === 1 ? state.p1 : state.p2;
+            const defender = defenderNum === 1 ? state.p1 : state.p2;
+            const damage = isSpecialJurus ? 20 : 10;
+
+            if (isSpecialJurus) {
+                const kameColorName = attackerNum === 1 ? 'KAMEHAMEHA MERAH + PETIR' : 'KAMEHAMEHA BIRU + PETIR';
+                setBanner(`⚡ ${kameColorName}! ${attacker.name} (-20% HP) ⚡`, attackerNum === 1 ? 'orange' : 'cyan');
+                sfx.playFireSpecial();
+
+                // STAGE 1: KAMEHAMEHA CHARGE POSE AT WAIST WITH SURGING LIGHTNING
+                attacker.animState = 'charge_kame';
+                attacker.animTimer = 0;
+                state.camZoomTarget = 2.4;
+                spawn3DKamehamehaWave(attackerNum);
+
+                // STAGE 2: UNLEASH MASSIVE KAMEHAMEHA BEAM + LIGHTNING IMPACT
+                setTimeout(() => {
+                    attacker.animState = 'fire_kame';
+                    defender.animState = 'hit';
+                    defender.animTimer = 0;
+                    defender.hp = Math.max(0, defender.hp - damage);
+
+                    const dir = attackerNum === 1 ? 1 : -1;
+                    defender.x = defender.baseX + dir * 1.35;
+                    state.camShake = 0.72;
+
+                    spawn3DUltimateExplosion(defender.x, 2.2, 0, attackerNum);
+                    spawnFloatingDamageText(defenderNum, `-${damage}% HP`, true);
+                    updateHUD();
+
+                    if (defender.hp <= 0) {
+                        defender.animState = 'ko';
+                    }
+                }, 460);
+
+                // STAGE 3: RESET OR TRIGGER K.O.
+                setTimeout(() => {
+                    attacker.x = attacker.baseX;
+                    attacker.animState = 'idle';
+                    state.camZoomTarget = 0;
+
+                    if (defender.hp <= 0) {
+                        state.isAnimatingAttack = false;
+                        triggerGameOver(attackerNum);
+                    } else {
+                        defender.x = defender.baseX;
+                        defender.animState = 'idle';
+                        state.isAnimatingAttack = false;
+                        state.currentQuestionIndex += 1;
+                        loadNextQuestion();
+                    }
+                }, 1420);
+                return;
+            }
+
+            // NORMAL MARTIAL ARTS ATTACK (PUNCH / KICK + LIGHTNING SPARKS)
+            const moveLabel = attacker.attackStyle === 'punch' ? 'TINJU PETIR' : 'TENDANGAN KILAT';
+            setBanner(`${reasonBanner} • ${attacker.name} ${moveLabel} (-10% HP)`, attackerNum === 1 ? 'amber' : 'cyan');
+
+            attacker.animState = 'dash';
+            attacker.animTimer = 0;
+            state.camZoomTarget = 1.05;
+
+            setTimeout(() => {
+                attacker.animState = attacker.attackStyle === 'punch' ? 'punch' : 'kick';
+                sfx.playHit(attacker.attackStyle === 'kick');
+                spawn3DHitSparks(
+                    defender.x,
+                    2.2,
+                    0,
+                    attackerNum === 1 ? 0xff1744 : 0x00e5ff,
+                    attacker.attackStyle === 'kick',
+                    attackerNum
+                );
+                state.camShake = 0.28;
+
+                defender.animState = 'hit';
+                defender.animTimer = 0;
+                defender.hp = Math.max(0, defender.hp - damage);
+
+                const dir = attackerNum === 1 ? 1 : -1;
+                defender.x = defender.baseX + dir * 0.58;
+
+                spawnFloatingDamageText(defenderNum, `-${damage}% HP`, false);
+                updateHUD();
+
+                if (defender.hp <= 0) {
+                    defender.animState = 'ko';
+                }
+            }, 250);
+
+            setTimeout(() => {
+                attacker.x = attacker.baseX;
+                attacker.animState = 'idle';
+                state.camZoomTarget = 0;
+
+                if (defender.hp <= 0) {
+                    state.isAnimatingAttack = false;
+                    triggerGameOver(attackerNum);
+                } else {
+                    defender.x = defender.baseX;
+                    defender.animState = 'idle';
+                    state.isAnimatingAttack = false;
+                    state.currentQuestionIndex += 1;
+                    loadNextQuestion();
+                }
+            }, 960);
+        }
+
+        // Instant Demo Trigger so user can preview Red or Blue Kamehameha anytime
+        function triggerDemoKamehameha(attackerNum) {
+            if (state.inTitleScreen || state.isAnimatingAttack || state.isGameOver) return;
+            const defenderNum = attackerNum === 1 ? 2 : 1;
+            const attacker = attackerNum === 1 ? state.p1 : state.p2;
+            attacker.specialsUsed += 1;
+            executeAttackSequence(attackerNum, defenderNum, true, `DEMO JURUS SPESIAL ${attacker.name}`);
+        }
+
+        function triggerGameOver(winnerNum) {
+            state.isGameOver = true;
+            state.isRoundActive = false;
+            sfx.playFanfare(true);
+
+            const winner = winnerNum === 1 ? state.p1 : state.p2;
+            setBanner(`🏆 K.O.! ${winner.name} MENANG! 🏆`, 'amber');
+
+            setTimeout(() => {
+                document.getElementById('resultWinnerTitle').textContent = `${winner.name} WINS!`;
+                document.getElementById('resultSummaryText').textContent =
+                    state.mode === '1P'
+                        ? (winnerNum === 1 ? 'Luar biasa! Kamu mengalahkan Bot Hwoarang dengan jawaban cepat dan tepat. Masya Allah, hebat!' : 'Kamu kalah! Bot Hwoarang menghabiskan HP-mu. Ayo coba lagi!')
+                        : `Player ${winnerNum} (${winner.name}) memenangkan duel cepat-cepatan soal TPA!`;
+
+                document.getElementById('resP1Hp').textContent = `${state.p1.hp}%`;
+                document.getElementById('resP1Specials').textContent = `${state.p1.specialsUsed}x`;
+                document.getElementById('resP2Title').textContent = state.mode === '1P' ? 'HWOARANG (BOT)' : 'HWOARANG (P2)';
+                document.getElementById('resP2Hp').textContent = `${state.p2.hp}%`;
+                document.getElementById('resP2Specials').textContent = `${state.p2.specialsUsed}x`;
+
+                document.getElementById('resultModal').classList.remove('modal-hidden');
+            }, 950);
+        }
+
+        function updateHUD() {
+            const p1Bar = document.getElementById('p1HpBar');
+            const p1Trail = document.getElementById('p1HpDamageTrail');
+            const p1Txt = document.getElementById('p1HpText');
+            if (p1Bar && p1Trail && p1Txt) {
+                p1Bar.style.width = `${state.p1.hp}%`;
+                p1Trail.style.width = `${state.p1.hp}%`;
+                p1Txt.textContent = `${state.p1.hp}%`;
+                if (state.p1.hp <= 30) p1Bar.classList.add('hp-fill-low');
+                else p1Bar.classList.remove('hp-fill-low');
+            }
+
+            const p2Bar = document.getElementById('p2HpBar');
+            const p2Trail = document.getElementById('p2HpDamageTrail');
+            const p2Txt = document.getElementById('p2HpText');
+            if (p2Bar && p2Trail && p2Txt) {
+                p2Bar.style.width = `${state.p2.hp}%`;
+                p2Trail.style.width = `${state.p2.hp}%`;
+                p2Txt.textContent = `${state.p2.hp}%`;
+                if (state.p2.hp <= 30) p2Bar.classList.add('hp-fill-low');
+                else p2Bar.classList.remove('hp-fill-low');
+            }
+
+            const p1Pips = document.querySelectorAll('#p1StreakSlots .streak-pip');
+            p1Pips.forEach((pip, idx) => {
+                pip.className = idx < state.p1.streak
+                    ? 'streak-pip text-xs opacity-100 scale-110 drop-shadow-[0_0_6px_#f59e0b]'
+                    : 'streak-pip text-xs opacity-25';
+            });
+
+            const p2Pips = document.querySelectorAll('#p2StreakSlots .streak-pip');
+            p2Pips.forEach((pip, idx) => {
+                pip.className = idx < state.p2.streak
+                    ? 'streak-pip text-xs opacity-100 scale-110 drop-shadow-[0_0_6px_#38bdf8]'
+                    : 'streak-pip text-xs opacity-25';
+            });
+        }
+
+        function setBanner(text, colorKey = 'amber') {
+            const el = document.getElementById('combatBannerText');
+            if (!el) return;
+            el.textContent = text;
+            const palettes = {
+                amber: 'bg-slate-950/90 text-amber-300 border-amber-400/50',
+                cyan: 'bg-slate-950/90 text-cyan-300 border-cyan-400/50',
+                orange: 'bg-gradient-to-r from-red-900/90 via-orange-700/90 to-red-900/90 text-yellow-200 border-yellow-300',
+                rose: 'bg-rose-950/90 text-rose-300 border-rose-400/50'
+            };
+            el.className = `mt-1 font-hd font-black text-[11px] sm:text-xs uppercase tracking-widest px-3 py-0.5 rounded-full border shadow ${palettes[colorKey] || palettes.amber}`;
+        }
+
+        function spawnFloatingDamageText(targetPlayerNum, text, isSpecial) {
+            const layer = document.getElementById('popupLayer');
+            if (!layer) return;
+            const div = document.createElement('div');
+            const leftPct = targetPlayerNum === 1 ? '32%' : '68%';
+            div.style.left = leftPct;
+            div.style.top = '42%';
+            div.className = `dmg-popup ${isSpecial ? 'text-2xl sm:text-4xl text-yellow-300' : 'text-xl sm:text-2xl text-red-400'}`;
+            div.textContent = isSpecial ? `🔥 JURUS! ${text}` : text;
+            layer.appendChild(div);
+            setTimeout(() => div.remove(), 950);
+        }
+
+        /********************************************************************
+         * 6. KEYBOARD INPUT HANDLER (TITLE SCREEN + 1P & 2P SIMULTANEOUS)
+         ********************************************************************/
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && (document.activeElement.id === 'customNumA' || document.activeElement.id === 'customNumB')) {
+                return;
+            }
+
+            if (state.inTitleScreen) {
+                const isModalOpen = !document.getElementById('menuModal').classList.contains('modal-hidden') ||
+                    !document.getElementById('questionModal').classList.contains('modal-hidden');
+                if (isModalOpen) {
+                    if (e.key === 'Escape') {
+                        closeMainMenu();
+                        closeQuestionManager();
+                    }
+                    return;
+                }
+                const minIdx = (state.hasActiveMatch && !state.isGameOver) ? 0 : 1;
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    sfx.playClick();
+                    const next = state.titleMenuIndex <= minIdx ? 5 : state.titleMenuIndex - 1;
+                    setTitleMenuIndex(next);
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    sfx.playClick();
+                    const next = state.titleMenuIndex >= 5 ? minIdx : state.titleMenuIndex + 1;
+                    setTitleMenuIndex(next);
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    if (state.titleMenuIndex === 2) {
+                        e.preventDefault();
+                        cycleTitleMode();
+                    } else if (state.titleMenuIndex === 3) {
+                        e.preventDefault();
+                        cycleTitleDifficulty();
+                    }
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (state.titleMenuIndex === 0) resumeMatchFromTitle();
+                    else if (state.titleMenuIndex === 1) launchMatchFromTitle();
+                    else if (state.titleMenuIndex === 2) cycleTitleMode();
+                    else if (state.titleMenuIndex === 3) cycleTitleDifficulty();
+                    else if (state.titleMenuIndex === 4) openMainMenu();
+                    else if (state.titleMenuIndex === 5) openQuestionManager();
+                }
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                openTitleScreenFromMatch();
+                return;
+            }
+
+            if (!state.isRoundActive || state.isAnimatingAttack || state.isGameOver) return;
+
+            const k = e.key.toLowerCase();
+            const m1 = { '1': 0, '2': 1, '3': 2, '4': 3 };
+            if (state.mode === '1P') {
+                const mA = { a: 0, b: 1, c: 2, d: 3 };
+                if (k in m1) { e.preventDefault(); pickChoice(1, m1[k]); }
+                else if (k in mA) { e.preventDefault(); pickChoice(1, mA[k]); }
+            } else {
+                if (e.code.startsWith('Numpad')) {
+                    const n = e.code.replace('Numpad', '');
+                    if (n.length === 1 && '1234'.includes(n)) { e.preventDefault(); pickChoice(2, +n - 1); }
+                    return;
+                }
+                const m2 = { '7': 0, '8': 1, '9': 2, '0': 3 };
+                if (k in m1) { e.preventDefault(); pickChoice(1, m1[k]); }
+                else if (k in m2) { e.preventDefault(); pickChoice(2, m2[k]); }
+            }
+        });
+
+        /********************************************************************
+         * 7. PROCEDURAL TEXTURES & THREE.JS r128 3D ENGINE (NO CAPSULEGEO)
+         ********************************************************************/
+        let scene, camera, renderer, fallbackCanvas, fallbackCtx;
+        let use3DEngine = false;
+        let jinRig, hwoarangRig;
+        let templeMedallion, sanctuaryMistGroup, torchFlames = [], torchLights = [];
+        let vfxParticles = [], vfxRings = [], vfxProjectiles = [], vfxSlashes = [], vfxPillars = [], vfxBolts = [], emberParticles = [];
+
+        function createJinFlamePantsTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, 256, 256);
+
+            const grad = ctx.createLinearGradient(0, 256, 0, 50);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.35, '#f97316');
+            grad.addColorStop(0.75, '#dc2626');
+            grad.addColorStop(1, 'rgba(220,38,38,0)');
+            ctx.fillStyle = grad;
+
+            for (let i = 0; i < 8; i++) {
+                const bx = i * 34;
+                ctx.beginPath();
+                ctx.moveTo(bx - 12, 256);
+                ctx.quadraticCurveTo(bx + 6, 120 - (i % 3) * 28, bx + 18, 65 + (i % 2) * 30);
+                ctx.quadraticCurveTo(bx + 30, 140, bx + 42, 256);
+                ctx.fill();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createHwoarangDobokTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.moveTo(64, 0);
+            ctx.lineTo(128, 130);
+            ctx.lineTo(192, 0);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(92, 145, 72, 12);
+            ctx.fillRect(102, 165, 52, 12);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(92, 195, 72, 10);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createTempleFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#162033';
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.strokeStyle = '#0b111e';
+            ctx.lineWidth = 4;
+            const step = 64;
+            for (let y = 0; y < 512; y += step) {
+                for (let x = 0; x < 512; x += step) {
+                    const shade = 20 + ((x * 7 + y * 13) % 16);
+                    ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+                    ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+                    ctx.strokeRect(x, y, step, step);
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(7, 7);
+            return tex;
+        }
+
+        // Helper that replaces THREE.CapsuleGeometry using Cylinder + End Spheres (100% compatible with r128)
+        function createSmoothLimb(radiusTop, radiusBottom, length, material) {
+            const group = new THREE.Group();
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, length, 14), material);
+            cyl.castShadow = true;
+            group.add(cyl);
+
+            const topCap = new THREE.Mesh(new THREE.SphereGeometry(radiusTop, 12, 12), material);
+            topCap.position.y = length * 0.5;
+            topCap.castShadow = true;
+            group.add(topCap);
+
+            const botCap = new THREE.Mesh(new THREE.SphereGeometry(radiusBottom, 12, 12), material);
+            botCap.position.y = -length * 0.5;
+            botCap.castShadow = true;
+            group.add(botCap);
+
+            return group;
+        }
+
+        function createFighter3DModel(isJin) {
+            const root = new THREE.Group();
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4c29f, roughness: 0.42, metalness: 0.06 });
+            const darkPantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
+            const jinFlameMat = new THREE.MeshStandardMaterial({ map: createJinFlamePantsTexture(), roughness: 0.45 });
+            const dobokChestMat = new THREE.MeshStandardMaterial({ map: createHwoarangDobokTexture(), roughness: 0.42 });
+            const dobokWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+            const gloveMat = new THREE.MeshStandardMaterial({
+                color: isJin ? 0xe11d48 : 0x0284c7,
+                roughness: 0.22,
+                metalness: 0.45,
+                emissive: isJin ? 0x881337 : 0x0c4a6e,
+                emissiveIntensity: 0.45
+            });
+            const goldStudMat = new THREE.MeshStandardMaterial({
+                color: isJin ? 0xfbbf24 : 0x38bdf8,
+                roughness: 0.2,
+                metalness: 0.85,
+                emissive: isJin ? 0x78350f : 0x0369a1,
+                emissiveIntensity: 0.4
+            });
+            const hairMat = new THREE.MeshStandardMaterial({
+                color: isJin ? 0x090d16 : 0xea580c,
+                roughness: 0.32,
+                metalness: 0.12
+            });
+
+            // Dual-Layer Ground Battle Aura (Red for Jin, Blue for Hwoarang)
+            const auraGroup = new THREE.Group();
+            auraGroup.position.y = 0.03;
+            root.add(auraGroup);
+
+            const auraOuterMat = new THREE.MeshBasicMaterial({
+                color: isJin ? 0xff1744 : 0x00e5ff,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.45
+            });
+            const auraRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1.02, 36), auraOuterMat);
+            auraRing.rotation.x = -Math.PI / 2;
+            auraGroup.add(auraRing);
+
+            const auraInnerMat = new THREE.MeshBasicMaterial({
+                color: isJin ? 0xfde047 : 0xe0f2fe,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.32
+            });
+            const auraInner = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), auraInnerMat);
+            auraInner.rotation.x = -Math.PI / 2;
+            auraGroup.add(auraInner);
+
+            // Pelvis / Hips
+            const hips = new THREE.Group();
+            hips.position.y = 1.95;
+            root.add(hips);
+
+            const pelvisMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.46, 0.41, 0.45, 16),
+                isJin ? darkPantsMat : dobokWhiteMat
+            );
+            pelvisMesh.castShadow = true;
+            hips.add(pelvisMesh);
+
+            // Martial Arts Black Belt + Flowing Belt Straps
+            const beltMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.35 });
+            const beltMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.15, 18), beltMat);
+            beltMesh.position.y = 0.16;
+            hips.add(beltMesh);
+
+            const beltStrapLeft = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.48, 0.04), beltMat);
+            beltStrapLeft.position.set(0.12, -0.05, 0.46);
+            beltStrapLeft.rotation.z = 0.18;
+            hips.add(beltStrapLeft);
+
+            const beltStrapRight = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.04), beltMat);
+            beltStrapRight.position.set(-0.08, -0.04, 0.46);
+            beltStrapRight.rotation.z = -0.15;
+            hips.add(beltStrapRight);
+
+            // Sculpted Upper Torso
+            const torso = new THREE.Group();
+            torso.position.y = 0.24;
+            hips.add(torso);
+
+            const chestMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.58, 0.43, 1.06, 18),
+                isJin ? skinMat : dobokChestMat
+            );
+            chestMesh.position.y = 0.52;
+            chestMesh.scale.set(1.14, 1, 0.78);
+            chestMesh.castShadow = true;
+            torso.add(chestMesh);
+
+            if (isJin) {
+                // Sculpted Pectorals & 6-Pack Abs for Jin Kazama
+                const pecGeo = new THREE.BoxGeometry(0.44, 0.30, 0.18);
+                const leftPec = new THREE.Mesh(pecGeo, skinMat);
+                leftPec.position.set(-0.22, 0.74, 0.33);
+                const rightPec = new THREE.Mesh(pecGeo, skinMat);
+                rightPec.position.set(0.22, 0.74, 0.33);
+                torso.add(leftPec, rightPec);
+
+                const abGeo = new THREE.BoxGeometry(0.17, 0.12, 0.12);
+                for (let row = 0; row < 3; row++) {
+                    const abL = new THREE.Mesh(abGeo, skinMat);
+                    abL.position.set(-0.11, 0.48 - row * 0.14, 0.33);
+                    const abR = new THREE.Mesh(abGeo, skinMat);
+                    abR.position.set(0.11, 0.48 - row * 0.14, 0.33);
+                    torso.add(abL, abR);
+                }
+            } else {
+                // Hwoarang Taekwondo Shoulder Lapels
+                const lapelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+                const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 10, 20), lapelMat);
+                collarRing.rotation.x = Math.PI / 2 + 0.2;
+                collarRing.position.set(0, 1.02, 0.05);
+                torso.add(collarRing);
+            }
+
+            // Head, Jawline, Fierce Eyes & Layered Anime Spiky Hair
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 1.25;
+            torso.add(headGroup);
+
+            const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.28, 14), skinMat);
+            neckMesh.position.y = -0.06;
+            headGroup.add(neckMesh);
+
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.37, 22, 22), skinMat);
+            headMesh.scale.set(0.92, 1.06, 0.96);
+            headMesh.position.y = 0.24;
+            headMesh.castShadow = true;
+            headGroup.add(headMesh);
+
+            // Eyes & Fierce Angled Eyebrows
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+            const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.036, 0.04), eyeMat);
+            leftEye.position.set(-0.12, 0.28, 0.345);
+            const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.036, 0.04), eyeMat);
+            rightEye.position.set(0.12, 0.28, 0.345);
+            headGroup.add(leftEye, rightEye);
+
+            const browMat = new THREE.MeshBasicMaterial({ color: isJin ? 0x090d16 : 0x9a3412 });
+            const leftBrow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.026, 0.045), browMat);
+            leftBrow.position.set(-0.12, 0.33, 0.35);
+            leftBrow.rotation.z = -0.22;
+            const rightBrow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.026, 0.045), browMat);
+            rightBrow.position.set(0.12, 0.33, 0.35);
+            rightBrow.rotation.z = 0.22;
+            headGroup.add(leftBrow, rightBrow);
+
+            // Multi-layered Anime Spiky Hair
+            const spikeGeo = new THREE.ConeGeometry(0.135, 0.48, 8);
+            for (let i = 0; i < 16; i++) {
+                const spike = new THREE.Mesh(spikeGeo, hairMat);
+                const angle = (i / 16) * Math.PI * 2;
+                const layerOffset = (i % 3) * 0.05;
+                spike.position.set(
+                    Math.cos(angle) * (0.22 - layerOffset * 0.4),
+                    0.48 + layerOffset,
+                    Math.sin(angle) * 0.22 - 0.05
+                );
+                spike.rotation.x = -0.52 + Math.sin(angle) * 0.38;
+                spike.rotation.z = -Math.cos(angle) * 0.46;
+                headGroup.add(spike);
+            }
+
+            let headbandTail = null;
+            if (!isJin) {
+                const bandMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.368, 0.368, 0.11, 22), bandMat);
+                band.position.y = 0.38;
+                headGroup.add(band);
+
+                headbandTail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.42, 0.04), bandMat);
+                headbandTail.position.set(0, 0.30, -0.41);
+                headbandTail.rotation.x = 0.48;
+                headGroup.add(headbandTail);
+            }
+
+            // Articulated Muscular Arms with Studded Gauntlets
+            function createArm(side) {
+                const shoulder = new THREE.Group();
+                shoulder.position.set(side * 0.68, 0.92, 0);
+
+                const deltoid = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.23, 16, 16),
+                    isJin ? skinMat : dobokWhiteMat
+                );
+                shoulder.add(deltoid);
+
+                const upperArm = createSmoothLimb(0.17, 0.145, 0.56, isJin ? skinMat : dobokWhiteMat);
+                upperArm.position.y = -0.30;
+                shoulder.add(upperArm);
+
+                const elbow = new THREE.Group();
+                elbow.position.y = -0.60;
+                shoulder.add(elbow);
+
+                const forearm = createSmoothLimb(0.145, 0.125, 0.52, skinMat);
+                forearm.position.y = -0.26;
+                elbow.add(forearm);
+
+                const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.15, 0.30, 14), gloveMat);
+                gauntlet.position.y = -0.34;
+                elbow.add(gauntlet);
+
+                const cuffRing = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.022, 8, 16), goldStudMat);
+                cuffRing.rotation.x = Math.PI / 2;
+                cuffRing.position.y = -0.20;
+                elbow.add(cuffRing);
+
+                const fist = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 16), gloveMat);
+                fist.scale.set(1.02, 0.90, 1.20);
+                fist.position.y = -0.56;
+                fist.castShadow = true;
+                elbow.add(fist);
+
+                return { shoulder, elbow, fist };
+            }
+
+            const leftArm = createArm(1);
+            const rightArm = createArm(-1);
+            torso.add(leftArm.shoulder, rightArm.shoulder);
+
+            // Articulated Legs with Shin Guards & Martial Arts Foot Gear
+            function createLeg(side) {
+                const hipJoint = new THREE.Group();
+                hipJoint.position.set(side * 0.27, -0.10, 0);
+
+                const thighMat = isJin ? (side === 1 ? jinFlameMat : darkPantsMat) : dobokWhiteMat;
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.195, 0.86, 16), thighMat);
+                thigh.position.y = -0.43;
+                thigh.castShadow = true;
+                hipJoint.add(thigh);
+
+                const knee = new THREE.Group();
+                knee.position.y = -0.86;
+                hipJoint.add(knee);
+
+                const shinMat = isJin ? jinFlameMat : dobokWhiteMat;
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.165, 0.86, 16), shinMat);
+                shin.position.y = -0.43;
+                shin.castShadow = true;
+                knee.add(shin);
+
+                const ankleGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.175, 0.16, 12), gloveMat);
+                ankleGuard.position.y = -0.78;
+                knee.add(ankleGuard);
+
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.18, 0.58), gloveMat);
+                foot.position.set(0, -0.90, 0.13);
+                foot.castShadow = true;
+                knee.add(foot);
+
+                return { hipJoint, knee, foot };
+            }
+
+            const leftLeg = createLeg(1);
+            const rightLeg = createLeg(-1);
+            hips.add(leftLeg.hipJoint, rightLeg.hipJoint);
+
+            root.rotation.y = isJin ? (Math.PI / 2 - 0.18) : (-Math.PI / 2 + 0.18);
+
+            return {
+                root, hips, torso, headGroup, headbandTail, auraRing: auraGroup,
+                beltStrapLeft, beltStrapRight,
+                leftArm, rightArm, leftLeg, rightLeg
+            };
+        }
+
+        function init3DArena() {
+            const container = document.getElementById('webglContainer');
+            if (!container) return;
+
+            if (typeof THREE === 'undefined') {
+                initFallback2DCanvas(container);
+                return;
+            }
+
+            try {
+                const w = container.clientWidth || window.innerWidth;
+                const h = container.clientHeight || (window.innerHeight - 180);
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x040814);
+                scene.fog = new THREE.FogExp2(0x040814, 0.024);
+
+                camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 150);
+                camera.position.set(0, 3.3, 11.4);
+                camera.lookAt(0, 2.0, 0);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(w, h);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+                container.innerHTML = '';
+                container.appendChild(renderer.domElement);
+
+                // Lighting Setup
+                const hemiLight = new THREE.HemisphereLight(0xa5f3fc, 0x0f172a, 0.72);
+                scene.add(hemiLight);
+
+                const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+                dirLight.position.set(7, 15, 10);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                scene.add(dirLight);
+
+                const rimRed = new THREE.DirectionalLight(0xf97316, 0.6);
+                rimRed.position.set(-10, 5, -6);
+                scene.add(rimRed);
+
+                const rimBlue = new THREE.DirectionalLight(0x38bdf8, 0.6);
+                rimBlue.position.set(10, 5, -6);
+                scene.add(rimBlue);
+
+                // Floor & Golden Ring
+                const floorMat = new THREE.MeshStandardMaterial({
+                    map: createTempleFloorTexture(),
+                    roughness: 0.5,
+                    metalness: 0.2
+                });
+                const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), floorMat);
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.receiveShadow = true;
+                scene.add(floorMesh);
+
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+                const outerRing = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.12, 64), ringMat);
+                outerRing.rotation.x = -Math.PI / 2;
+                outerRing.position.y = 0.02;
+                scene.add(outerRing);
+
+                // Temple Courtyard Architecture
+                const templeGroup = new THREE.Group();
+                templeGroup.position.z = -6.8;
+                scene.add(templeGroup);
+
+                const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+                const basePlatform = new THREE.Mesh(new THREE.BoxGeometry(28, 1.2, 5), stoneMat);
+                basePlatform.position.y = 0.6;
+                basePlatform.receiveShadow = true;
+                templeGroup.add(basePlatform);
+
+                for (let s = 0; s < 4; s++) {
+                    const step = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.3, 4.2 - s * 0.8), stoneMat);
+                    step.position.set(0, 0.15 + s * 0.3, 1.6 - s * 0.35);
+                    templeGroup.add(step);
+                }
+
+                const pillarMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4, metalness: 0.2 });
+                const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.8 });
+                [-10, -5.4, 5.4, 10].forEach(px => {
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 5.8, 16), pillarMat);
+                    pillar.position.set(px, 3.5, 1.0);
+                    pillar.castShadow = true;
+                    templeGroup.add(pillar);
+
+                    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.65, 0.35, 16), goldMat);
+                    baseRing.position.set(px, 1.35, 1.0);
+                    templeGroup.add(baseRing);
+                });
+
+                const wallMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(22, 5.2, 1.5),
+                    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 })
+                );
+                wallMesh.position.set(0, 3.6, -0.5);
+                templeGroup.add(wallMesh);
+
+                templeMedallion = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.16, 16, 40), goldMat);
+                templeMedallion.position.set(0, 3.8, 0.35);
+                templeGroup.add(templeMedallion);
+
+                const roofMat = new THREE.MeshStandardMaterial({ color: 0x0f5257, roughness: 0.45, metalness: 0.3 });
+                const roofTier1 = new THREE.Mesh(new THREE.ConeGeometry(16, 2.5, 4), roofMat);
+                roofTier1.rotation.y = Math.PI / 4;
+                roofTier1.scale.set(1.25, 1, 0.42);
+                roofTier1.position.set(0, 7.2, 0.4);
+                templeGroup.add(roofTier1);
+
+                const roofTier2 = new THREE.Mesh(new THREE.ConeGeometry(10.5, 2.2, 4), roofMat);
+                roofTier2.rotation.y = Math.PI / 4;
+                roofTier2.scale.set(1.2, 1, 0.42);
+                roofTier2.position.set(0, 9.4, 0.4);
+                templeGroup.add(roofTier2);
+
+                // 4 Flickering Torches
+                [-7.5, -3.5, 3.5, 7.5].forEach(tx => {
+                    const stand = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.24, 0.36, 1.5, 10),
+                        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 })
+                    );
+                    stand.position.set(tx, 1.9, -4.6);
+                    scene.add(stand);
+
+                    const flameMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+                    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.8, 10), flameMat);
+                    flame.position.set(tx, 2.95, -4.6);
+                    scene.add(flame);
+                    torchFlames.push(flame);
+
+                    const ptLight = new THREE.PointLight(0xf97316, 1.2, 11);
+                    ptLight.position.set(tx, 3.2, -4.4);
+                    scene.add(ptLight);
+                    torchLights.push(ptLight);
+                });
+
+                // Sanctuary Forest Trees & Volumetric Moonbeams (BotW Ambience)
+                sanctuaryMistGroup = new THREE.Group();
+                scene.add(sanctuaryMistGroup);
+
+                const trunkMat = new THREE.MeshStandardMaterial({ color: 0x292018, roughness: 0.9 });
+                const foliageDarkMat = new THREE.MeshStandardMaterial({ color: 0x132a1e, roughness: 0.75 });
+                const foliageLushMat = new THREE.MeshStandardMaterial({ color: 0x1e3f2b, roughness: 0.65 });
+
+                [
+                    [-12.2, -5.2, 1.25], [12.2, -5.2, 1.25],
+                    [-15.5, -2.0, 1.45], [15.5, -2.0, 1.45],
+                    [-9.5, -8.5, 1.1], [9.5, -8.5, 1.1]
+                ].forEach(([tx, tz, sc]) => {
+                    const tree = new THREE.Group();
+                    tree.position.set(tx, 0, tz);
+                    tree.scale.setScalar(sc);
+
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.58, 5.0, 10), trunkMat);
+                    trunk.position.y = 2.5;
+                    tree.add(trunk);
+
+                    for (let tier = 0; tier < 3; tier++) {
+                        const canopy = new THREE.Mesh(
+                            new THREE.ConeGeometry(2.2 - tier * 0.4, 2.4, 9),
+                            tier % 2 === 0 ? foliageDarkMat : foliageLushMat
+                        );
+                        canopy.position.y = 4.4 + tier * 1.3;
+                        canopy.rotation.y = tier * 0.6;
+                        tree.add(canopy);
+                    }
+                    sanctuaryMistGroup.add(tree);
+                });
+
+                const beamGeo = new THREE.ConeGeometry(3.2, 16, 16, 1, true);
+                const beamMat = new THREE.MeshBasicMaterial({
+                    color: 0xa5f3fc,
+                    transparent: true,
+                    opacity: 0.055,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                });
+                [-5.5, 0, 5.5].forEach((bx, i) => {
+                    const beam = new THREE.Mesh(beamGeo, beamMat);
+                    beam.position.set(bx, 7.5, -3.5 - i * 0.8);
+                    beam.rotation.z = -0.22;
+                    sanctuaryMistGroup.add(beam);
+                });
+
+                // Floating Fireflies & Embers
+                const emberGeo = new THREE.SphereGeometry(0.055, 8, 8);
+                for (let i = 0; i < 95; i++) {
+                    const isFirefly = i % 2 === 0;
+                    const emberMat = new THREE.MeshBasicMaterial({
+                        color: isFirefly ? 0xfef08a : 0xfb923c,
+                        transparent: true,
+                        opacity: isFirefly ? 0.85 : 0.7
+                    });
+                    const em = new THREE.Mesh(emberGeo, emberMat);
+                    em.position.set((Math.random() - 0.5) * 26, Math.random() * 9 + 0.3, (Math.random() - 0.5) * 14 - 2);
+                    em.userData = {
+                        vy: 0.009 + Math.random() * 0.02,
+                        vx: (Math.random() - 0.5) * 0.014,
+                        phase: Math.random() * Math.PI * 2
+                    };
+                    scene.add(em);
+                    emberParticles.push(em);
+                }
+
+                // Create 3D Fighters
+                jinRig = createFighter3DModel(true);
+                jinRig.root.position.set(state.p1.x, 0, 0);
+                scene.add(jinRig.root);
+
+                hwoarangRig = createFighter3DModel(false);
+                hwoarangRig.root.position.set(state.p2.x, 0, 0);
+                scene.add(hwoarangRig.root);
+
+                // Mouse & Touch Camera Orbit
+                let isDragging = false;
+                let prevX = 0, prevY = 0;
+                container.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    prevX = e.clientX;
+                    prevY = e.clientY;
+                });
+                window.addEventListener('mouseup', () => { isDragging = false; });
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - prevX;
+                    const dy = e.clientY - prevY;
+                    prevX = e.clientX;
+                    prevY = e.clientY;
+                    state.camUserAzimuth = Math.max(-0.65, Math.min(0.65, state.camUserAzimuth - dx * 0.0045));
+                    state.camUserElevation = Math.max(-0.18, Math.min(0.45, state.camUserElevation + dy * 0.0035));
+                });
+
+                window.addEventListener('resize', handleResize3D);
+                use3DEngine = true;
+            } catch (err) {
+                console.warn('WebGL fallback activated:', err);
+                initFallback2DCanvas(container);
+            }
+        }
+
+        function initFallback2DCanvas(container) {
+            use3DEngine = false;
+            fallbackCanvas = document.createElement('canvas');
+            fallbackCanvas.style.width = '100%';
+            fallbackCanvas.style.height = '100%';
+            fallbackCanvas.style.display = 'block';
+            container.innerHTML = '';
+            container.appendChild(fallbackCanvas);
+            fallbackCtx = fallbackCanvas.getContext('2d');
+            handleResize3D();
+            window.addEventListener('resize', handleResize3D);
+        }
+
+        function handleResize3D() {
+            const container = document.getElementById('webglContainer');
+            if (!container) return;
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || (window.innerHeight - 180);
+            if (use3DEngine && renderer && camera) {
+                camera.aspect = w / Math.max(1, h);
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            } else if (fallbackCanvas) {
+                fallbackCanvas.width = w;
+                fallbackCanvas.height = h;
+            }
+        }
+
+        /********************************************************************
+         * 8. 3D VISUAL EFFECTS: DRAGON BALL KAMEHAMEHA + 3D PETIR LIGHTNING
+         ********************************************************************/
+        function create3DLightningBoltMesh(colorHex, segments = 14) {
+            const positions = new Float32Array((segments + 1) * 3);
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.LineBasicMaterial({
+                color: colorHex,
+                transparent: true,
+                opacity: 0.95
+            });
+            return new THREE.Line(geo, mat);
+        }
+
+        function updateLightningPoints(lineMesh, x1, y1, z1, x2, y2, z2, jitterAmp = 0.42) {
+            const attr = lineMesh.geometry.attributes.position;
+            const arr = attr.array;
+            const segments = (arr.length / 3) - 1;
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const env = Math.sin(t * Math.PI); // 0 at ends, 1 in middle
+                arr[i * 3] = x1 + (x2 - x1) * t + (Math.random() - 0.5) * jitterAmp * env;
+                arr[i * 3 + 1] = y1 + (y2 - y1) * t + (Math.random() - 0.5) * jitterAmp * env;
+                arr[i * 3 + 2] = z1 + (z2 - z1) * t + (Math.random() - 0.5) * jitterAmp * env;
+            }
+            attr.needsUpdate = true;
+        }
+
+        function spawn3DHitSparks(x, y, z, colorHex, isKick, attackerNum = 1) {
+            if (!use3DEngine || !scene) return;
+            const count = isKick ? 28 : 20;
+            const geo = new THREE.SphereGeometry(0.11, 8, 8);
+            for (let i = 0; i < count; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: i % 2 === 0 ? colorHex : (attackerNum === 1 ? 0xfef08a : 0xe0f2fe),
+                    transparent: true,
+                    opacity: 1
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(x, y, z);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.09 + Math.random() * 0.24;
+                mesh.userData = {
+                    vx: Math.cos(angle) * speed,
+                    vy: (Math.random() - 0.2) * speed,
+                    vz: Math.sin(angle) * speed,
+                    life: 1.0,
+                    decay: 0.045
+                };
+                scene.add(mesh);
+                vfxParticles.push(mesh);
+            }
+
+            // 6 Crackling 3D Lightning Arcs on Normal Hit (Red for P1, Blue for P2)
+            const boltColor = attackerNum === 1 ? 0xff1744 : 0x00e5ff;
+            const coreBoltColor = attackerNum === 1 ? 0xfef08a : 0xffffff;
+            for (let b = 0; b < 6; b++) {
+                const bolt = create3DLightningBoltMesh(b % 2 === 0 ? boltColor : coreBoltColor, 10);
+                const angle = (b / 6) * Math.PI * 2 + Math.random() * 0.5;
+                const rad = 1.35 + Math.random() * 0.8;
+                bolt.userData = {
+                    x1: x, y1: y, z1: z,
+                    x2: x + Math.cos(angle) * rad,
+                    y2: y + Math.sin(angle) * rad,
+                    z2: z + (Math.random() - 0.5) * 1.2,
+                    jitter: 0.35,
+                    life: 1.0,
+                    decay: 0.08
+                };
+                updateLightningPoints(bolt, bolt.userData.x1, bolt.userData.y1, bolt.userData.z1, bolt.userData.x2, bolt.userData.y2, bolt.userData.z2, 0.35);
+                scene.add(bolt);
+                vfxBolts.push(bolt);
+            }
+
+            // 3D Slash Crescent
+            const slashMat = new THREE.MeshBasicMaterial({
+                color: attackerNum === 1 ? 0xff1744 : 0x00e5ff,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.92
+            });
+            const slashMesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.30, 24, 1, 0, Math.PI * 1.15), slashMat);
+            slashMesh.position.set(x, y, z + 0.3);
+            slashMesh.rotation.z = attackerNum === 1 ? -0.4 : 2.5;
+            slashMesh.rotation.x = isKick ? 0.55 : -0.25;
+            slashMesh.userData = { life: 1.0, expandRate: 0.15 };
+            scene.add(slashMesh);
+            vfxSlashes.push(slashMesh);
+
+            // Shockwave Ring
+            const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.44, 28), ringMat);
+            ring.position.set(x, y, z + 0.2);
+            ring.userData = { scaleSpeed: isKick ? 0.28 : 0.20, life: 1.0 };
+            scene.add(ring);
+            vfxRings.push(ring);
+        }
+
+        // DRAGON BALL KAMEHAMEHA + PETIR (RED FOR P1 JIN, BLUE FOR P2 HWOARANG)
+        function spawn3DKamehamehaWave(attackerNum) {
+            if (!use3DEngine || !scene) return;
+            const isRed = attackerNum === 1;
+            const dir = isRed ? 1 : -1;
+
+            // Palette: Red Kamehameha vs Blue Kamehameha
+            const coreHex = isRed ? 0xfff1f2 : 0xf0f9ff;
+            const outerHex = isRed ? 0xff1744 : 0x00e5ff;
+            const glowHex = isRed ? 0xff5500 : 0x2563eb;
+            const boltHex1 = isRed ? 0xff1744 : 0x00e5ff;
+            const boltHex2 = isRed ? 0xfde047 : 0xe0f2fe;
+
+            const handX = isRed ? (state.p1.baseX + 0.72) : (state.p2.baseX - 0.72);
+            const targetX = isRed ? state.p2.baseX : state.p1.baseX;
+            const beamY = 2.25;
+
+            const kameGroup = new THREE.Group();
+            scene.add(kameGroup);
+
+            // 1. Origin Charge & Muzzle Sphere (at Fighter's Hands)
+            const originGroup = new THREE.Group();
+            originGroup.position.set(handX, beamY, 0);
+            kameGroup.add(originGroup);
+
+            const chargeCore = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 20, 20),
+                new THREE.MeshBasicMaterial({ color: coreHex })
+            );
+            const chargeAura = new THREE.Mesh(
+                new THREE.SphereGeometry(0.76, 20, 20),
+                new THREE.MeshBasicMaterial({ color: outerHex, transparent: true, opacity: 0.78 })
+            );
+            const chargeOuter = new THREE.Mesh(
+                new THREE.SphereGeometry(1.08, 20, 20),
+                new THREE.MeshBasicMaterial({ color: glowHex, transparent: true, opacity: 0.42 })
+            );
+            originGroup.add(chargeCore, chargeAura, chargeOuter);
+
+            // Dynamic Point Light for Kamehameha Illumination
+            const kameLight = new THREE.PointLight(outerHex, 3.2, 16);
+            kameLight.position.set(handX, beamY + 0.4, 1.2);
+            kameGroup.add(kameLight);
+
+            // 2. Multi-Layered Cylindrical Kamehameha Beam
+            const beamGroup = new THREE.Group();
+            beamGroup.visible = false;
+            kameGroup.add(beamGroup);
+
+            const innerBeamGeo = new THREE.CylinderGeometry(0.28, 0.28, 1, 20, 1, true);
+            const innerBeamMat = new THREE.MeshBasicMaterial({
+                color: coreHex,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.98
+            });
+            const innerBeam = new THREE.Mesh(innerBeamGeo, innerBeamMat);
+            innerBeam.rotation.z = Math.PI / 2;
+
+            const outerBeamGeo = new THREE.CylinderGeometry(0.62, 0.56, 1, 20, 1, true);
+            const outerBeamMat = new THREE.MeshBasicMaterial({
+                color: outerHex,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.76
+            });
+            const outerBeam = new THREE.Mesh(outerBeamGeo, outerBeamMat);
+            outerBeam.rotation.z = Math.PI / 2;
+
+            const plasmaSheathGeo = new THREE.CylinderGeometry(0.92, 0.82, 1, 20, 1, true);
+            const plasmaSheathMat = new THREE.MeshBasicMaterial({
+                color: glowHex,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.38
+            });
+            const plasmaSheath = new THREE.Mesh(plasmaSheathGeo, plasmaSheathMat);
+            plasmaSheath.rotation.z = Math.PI / 2;
+
+            beamGroup.add(innerBeam, outerBeam, plasmaSheath);
+
+            // 3. Leading Blast Head Dome (Impacts Opponent)
+            const blastHead = new THREE.Group();
+            blastHead.visible = false;
+            kameGroup.add(blastHead);
+
+            const headCore = new THREE.Mesh(
+                new THREE.SphereGeometry(0.72, 20, 20),
+                new THREE.MeshBasicMaterial({ color: coreHex })
+            );
+            const headShell = new THREE.Mesh(
+                new THREE.SphereGeometry(1.22, 20, 20),
+                new THREE.MeshBasicMaterial({ color: outerHex, transparent: true, opacity: 0.75 })
+            );
+            blastHead.add(headCore, headShell);
+
+            // 4. Travelling Shockwave Rings along the Beam
+            const beamRings = [];
+            for (let r = 0; r < 5; r++) {
+                const rMesh = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.78 + (r % 2) * 0.2, 0.06, 10, 24),
+                    new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? boltHex2 : outerHex, transparent: true, opacity: 0.88 })
+                );
+                rMesh.rotation.y = Math.PI / 2;
+                rMesh.userData = { offset: r / 5 };
+                beamGroup.add(rMesh);
+                beamRings.push(rMesh);
+            }
+
+            // 5. 14 Crackling 3D Lightning Bolts (Petir Merah / Petir Biru) wrapping the Beam & Charge
+            const lightningBolts = [];
+            for (let b = 0; b < 14; b++) {
+                const bolt = create3DLightningBoltMesh(b % 2 === 0 ? boltHex1 : boltHex2, 16);
+                kameGroup.add(bolt);
+                lightningBolts.push(bolt);
+            }
+
+            kameGroup.userData = {
+                isKamehameha: true,
+                attackerNum,
+                isRed,
+                dir,
+                handX,
+                targetX,
+                beamY,
+                age: 0,
+                chargeDuration: 0.44,
+                totalDuration: 1.38,
+                originGroup,
+                beamGroup,
+                innerBeam,
+                outerBeam,
+                plasmaSheath,
+                blastHead,
+                beamRings,
+                lightningBolts,
+                kameLight
+            };
+
+            vfxProjectiles.push(kameGroup);
+        }
+
+        function spawn3DUltimateExplosion(x, y, z, attackerNum = 1) {
+            if (!use3DEngine || !scene) return;
+            const isRed = attackerNum === 1;
+            const colors = isRed
+                ? [0xffffff, 0xfef08a, 0xff1744, 0xff5500]
+                : [0xffffff, 0xe0f2fe, 0x00e5ff, 0x2563eb];
+            const geo = new THREE.SphereGeometry(0.19, 10, 10);
+
+            for (let i = 0; i < 60; i++) {
+                const c = colors[i % colors.length];
+                const mat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 1 });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(x, y, z);
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI;
+                const speed = 0.16 + Math.random() * 0.38;
+                mesh.userData = {
+                    vx: Math.sin(phi) * Math.cos(theta) * speed,
+                    vy: Math.cos(phi) * speed + 0.08,
+                    vz: Math.sin(phi) * Math.sin(theta) * speed,
+                    life: 1.0,
+                    decay: 0.025
+                };
+                scene.add(mesh);
+                vfxParticles.push(mesh);
+            }
+
+            // 12 Giant 3D Lightning Bolts Erupting at Impact Target
+            for (let b = 0; b < 12; b++) {
+                const bolt = create3DLightningBoltMesh(
+                    b % 2 === 0 ? (isRed ? 0xff1744 : 0x00e5ff) : (isRed ? 0xfde047 : 0xffffff),
+                    14
+                );
+                const angle = (b / 12) * Math.PI * 2;
+                const radius = 2.4 + Math.random() * 1.4;
+                bolt.userData = {
+                    x1: x, y1: y, z1: z,
+                    x2: x + Math.cos(angle) * radius,
+                    y2: Math.max(0.15, y + Math.sin(angle) * radius),
+                    z2: z + (Math.random() - 0.5) * 2.2,
+                    jitter: 0.58,
+                    life: 1.0,
+                    decay: 0.032
+                };
+                updateLightningPoints(bolt, bolt.userData.x1, bolt.userData.y1, bolt.userData.z1, bolt.userData.x2, bolt.userData.y2, bolt.userData.z2, 0.58);
+                scene.add(bolt);
+                vfxBolts.push(bolt);
+            }
+
+            // Energy Pillar Vortex (Red or Blue)
+            const pillarMat = new THREE.MeshBasicMaterial({
+                color: isRed ? 0xff1744 : 0x00e5ff,
+                transparent: true,
+                opacity: 0.85,
+                side: THREE.DoubleSide
+            });
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 0.55, 6.8, 22, 1, true), pillarMat);
+            pillar.position.set(x, 3.3, z);
+            pillar.userData = { life: 1.0 };
+            scene.add(pillar);
+            vfxPillars.push(pillar);
+        }
+
+        /********************************************************************
+         * 9. FIGHTER POSE INTERPOLATION & 60 FPS GAME LOOP
+         ********************************************************************/
+        function lerpVal(curr, target, factor) {
+            return curr + (target - curr) * factor;
+        }
+
+        function updateFighter3DPose(rig, fighterState, isJin, timeSec, dt) {
+            if (!rig) return;
+            const s = Math.min(1, dt * 15);
+            const dir = isJin ? 1 : -1;
+
+            if (fighterState.animState === 'dash' || fighterState.animState === 'punch' || fighterState.animState === 'kick') {
+                const targetX = isJin ? (state.p2.baseX - 1.35) : (state.p1.baseX + 1.35);
+                fighterState.x = lerpVal(fighterState.x, targetX, Math.min(1, dt * 14));
+            } else {
+                fighterState.x = lerpVal(fighterState.x, fighterState.baseX, Math.min(1, dt * 10));
+            }
+            rig.root.position.x = fighterState.x;
+
+            if (rig.auraRing) {
+                const pulse = 1 + Math.sin(timeSec * 7) * 0.09;
+                rig.auraRing.scale.set(pulse, 1, pulse);
+                rig.auraRing.rotation.y = timeSec * 1.4 * dir;
+            }
+            if (rig.headbandTail) {
+                rig.headbandTail.rotation.x = 0.48 + Math.sin(timeSec * 10) * 0.25;
+                rig.headbandTail.rotation.z = Math.cos(timeSec * 7) * 0.15;
+            }
+            if (rig.beltStrapLeft && rig.beltStrapRight) {
+                rig.beltStrapLeft.rotation.x = Math.sin(timeSec * 6) * 0.14;
+                rig.beltStrapRight.rotation.x = -Math.sin(timeSec * 6) * 0.14;
+            }
+
+            if (fighterState.animState === 'idle') {
+                const bob = Math.sin(timeSec * 5.5 + (isJin ? 0 : 1.5)) * 0.07;
+                rig.hips.position.y = lerpVal(rig.hips.position.y, 1.95 + bob, s);
+                rig.root.rotation.z = lerpVal(rig.root.rotation.z, 0, s);
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, 0.12, s);
+                rig.torso.rotation.y = lerpVal(rig.torso.rotation.y, -0.25 * dir, s);
+
+                rig.leftArm.shoulder.rotation.set(lerpVal(rig.leftArm.shoulder.rotation.x, -0.75, s), 0, 0.22);
+                rig.leftArm.elbow.rotation.x = lerpVal(rig.leftArm.elbow.rotation.x, -1.15, s);
+                rig.rightArm.shoulder.rotation.set(lerpVal(rig.rightArm.shoulder.rotation.x, -0.55, s), 0, -0.22);
+                rig.rightArm.elbow.rotation.x = lerpVal(rig.rightArm.elbow.rotation.x, -1.25, s);
+
+                rig.leftLeg.hipJoint.rotation.x = lerpVal(rig.leftLeg.hipJoint.rotation.x, -0.24, s);
+                rig.leftLeg.knee.rotation.x = lerpVal(rig.leftLeg.knee.rotation.x, 0.32, s);
+                rig.rightLeg.hipJoint.rotation.x = lerpVal(rig.rightLeg.hipJoint.rotation.x, 0.24, s);
+                rig.rightLeg.knee.rotation.x = lerpVal(rig.rightLeg.knee.rotation.x, 0.22, s);
+            } else if (fighterState.animState === 'charge_kame') {
+                // Dragon Ball Kamehameha Charge Pose: Low stance, torso twisted back, both hands cupped at hip
+                rig.hips.position.y = lerpVal(rig.hips.position.y, 1.72, s);
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, 0.22, s);
+                rig.torso.rotation.y = lerpVal(rig.torso.rotation.y, -0.68 * dir, s);
+                rig.leftArm.shoulder.rotation.set(lerpVal(rig.leftArm.shoulder.rotation.x, -0.45, s), -0.4, -0.35);
+                rig.leftArm.elbow.rotation.x = lerpVal(rig.leftArm.elbow.rotation.x, -1.42, s);
+                rig.rightArm.shoulder.rotation.set(lerpVal(rig.rightArm.shoulder.rotation.x, -0.45, s), 0.4, 0.35);
+                rig.rightArm.elbow.rotation.x = lerpVal(rig.rightArm.elbow.rotation.x, -1.42, s);
+                rig.leftLeg.hipJoint.rotation.x = lerpVal(rig.leftLeg.hipJoint.rotation.x, -0.45, s);
+                rig.leftLeg.knee.rotation.x = lerpVal(rig.leftLeg.knee.rotation.x, 0.58, s);
+            } else if (fighterState.animState === 'fire_kame') {
+                // Dragon Ball Kamehameha Release Pose: Both arms thrust straight forward toward opponent
+                rig.hips.position.y = lerpVal(rig.hips.position.y, 1.82, s);
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, 0.34, s);
+                rig.torso.rotation.y = lerpVal(rig.torso.rotation.y, 0.12 * dir, s);
+                rig.leftArm.shoulder.rotation.set(lerpVal(rig.leftArm.shoulder.rotation.x, -1.55, s), 0, 0.12);
+                rig.leftArm.elbow.rotation.x = lerpVal(rig.leftArm.elbow.rotation.x, -0.04, s);
+                rig.rightArm.shoulder.rotation.set(lerpVal(rig.rightArm.shoulder.rotation.x, -1.55, s), 0, -0.12);
+                rig.rightArm.elbow.rotation.x = lerpVal(rig.rightArm.elbow.rotation.x, -0.04, s);
+                rig.leftLeg.hipJoint.rotation.x = lerpVal(rig.leftLeg.hipJoint.rotation.x, -0.52, s);
+                rig.leftLeg.knee.rotation.x = lerpVal(rig.leftLeg.knee.rotation.x, 0.62, s);
+            } else if (fighterState.animState === 'dash') {
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, 0.42, s);
+            } else if (fighterState.animState === 'punch' || fighterState.animState === 'special') {
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, 0.32, s);
+                rig.torso.rotation.y = lerpVal(rig.torso.rotation.y, 0.48 * dir, s);
+                rig.leftArm.shoulder.rotation.x = lerpVal(rig.leftArm.shoulder.rotation.x, -1.58, s);
+                rig.leftArm.elbow.rotation.x = lerpVal(rig.leftArm.elbow.rotation.x, -0.05, s);
+            } else if (fighterState.animState === 'kick') {
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, -0.32, s);
+                rig.leftLeg.hipJoint.rotation.x = lerpVal(rig.leftLeg.hipJoint.rotation.x, -1.55, s);
+                rig.leftLeg.knee.rotation.x = lerpVal(rig.leftLeg.knee.rotation.x, 0.05, s);
+            } else if (fighterState.animState === 'hit') {
+                rig.torso.rotation.x = lerpVal(rig.torso.rotation.x, -0.5, s);
+                rig.headGroup.rotation.x = lerpVal(rig.headGroup.rotation.x, -0.4, s);
+            } else if (fighterState.animState === 'ko') {
+                rig.hips.position.y = lerpVal(rig.hips.position.y, 0.45, s * 0.5);
+                rig.root.rotation.z = lerpVal(rig.root.rotation.z, isJin ? 1.45 : -1.45, s * 0.5);
+            }
+        }
+
+        function renderFallback2DScene(timeSec) {
+            if (!fallbackCtx || !fallbackCanvas) return;
+            const w = fallbackCanvas.width;
+            const h = fallbackCanvas.height;
+            const ctx = fallbackCtx;
+
+            const sky = ctx.createLinearGradient(0, 0, 0, h);
+            sky.addColorStop(0, '#040917');
+            sky.addColorStop(0.6, '#10223e');
+            sky.addColorStop(1, '#09111f');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            const floorY = h * 0.75;
+            ctx.fillStyle = '#162033';
+            ctx.fillRect(0, floorY, w, h - floorY);
+
+            // Simple stylized fighters for fallback mode
+            const drawFallbackFighter = (fx, color, name) => {
+                const bob = Math.sin(timeSec * 5) * 6;
+                ctx.fillStyle = color;
+                drawSafeRoundRect(ctx, fx - 28, floorY - 130 + bob, 56, 130, 12);
+                ctx.fill();
+                ctx.fillStyle = '#f4c29f';
+                ctx.beginPath();
+                ctx.arc(fx, floorY - 155 + bob, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(name, fx, floorY + 24);
+            };
+            drawFallbackFighter(w * 0.35, '#dc2626', 'JIN KAZAMA');
+            drawFallbackFighter(w * 0.65, '#0284c7', 'HWOARANG');
+        }
+
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+            const timeSec = now * 0.001;
+
+            if (state.isRoundActive && !state.isAnimatingAttack && !state.isGameOver) {
+                state.timerRemaining = Math.max(0, state.timerRemaining - dt);
+                state.matchElapsedMs += dt * 1000;
+
+                const secInt = Math.ceil(state.timerRemaining);
+                const timerEl = document.getElementById('roundTimerText');
+                const barEl = document.getElementById('roundTimerBar');
+                if (timerEl && barEl) {
+                    timerEl.textContent = secInt < 10 ? `0${secInt}` : `${secInt}`;
+                    const pct = (state.timerRemaining / state.timerMax) * 100;
+                    barEl.style.width = `${pct}%`;
+
+                    if (state.timerRemaining <= 3.5) {
+                        timerEl.className = 'font-hd font-black text-2xl sm:text-3xl text-rose-500 tracking-tighter animate-pulse';
+                        barEl.className = 'h-full bg-rose-500 transition-all duration-100';
+                    } else {
+                        timerEl.className = 'font-hd font-black text-2xl sm:text-3xl text-white tracking-tighter';
+                        barEl.className = 'h-full bg-amber-400 transition-all duration-100';
+                    }
+                }
+
+                const totalSec = Math.floor(state.matchElapsedMs / 1000);
+                const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+                const secs = String(totalSec % 60).padStart(2, '0');
+                const cs = String(Math.floor((state.matchElapsedMs % 1000) / 10)).padStart(2, '0');
+                const clk = document.getElementById('matchClockText');
+                if (clk) clk.textContent = `${mins}'${secs}"${cs}`;
+
+                if (state.timerRemaining <= 0) {
+                    handleTimeoutExpired();
+                }
+            }
+
+            if (use3DEngine && renderer && scene && camera) {
+                updateFighter3DPose(jinRig, state.p1, true, timeSec, dt);
+                updateFighter3DPose(hwoarangRig, state.p2, false, timeSec, dt);
+
+                if (templeMedallion) templeMedallion.rotation.z = timeSec * 0.45;
+                torchFlames.forEach((f, idx) => {
+                    const s = 0.88 + Math.sin(timeSec * 14 + idx * 2) * 0.18;
+                    f.scale.set(s, s * 1.15, s);
+                });
+                torchLights.forEach((l, idx) => {
+                    l.intensity = 1.05 + Math.sin(timeSec * 12 + idx) * 0.25;
+                });
+
+                emberParticles.forEach(em => {
+                    if (!state.atmosphereFX) {
+                        em.visible = false;
+                        return;
+                    }
+                    em.visible = true;
+                    em.position.y += em.userData.vy;
+                    em.position.x += em.userData.vx + Math.sin(timeSec * 2 + em.userData.phase) * 0.004;
+                    if (em.position.y > 10.2) {
+                        em.position.y = 0.3;
+                        em.position.x = (Math.random() - 0.5) * 24;
+                    }
+                });
+
+                for (let i = vfxProjectiles.length - 1; i >= 0; i--) {
+                    const proj = vfxProjectiles[i];
+                    if (proj.userData.isKamehameha) {
+                        const kd = proj.userData;
+                        kd.age += dt;
+                        const fighterX = kd.attackerNum === 1 ? state.p1.x : state.p2.x;
+                        const waistX = fighterX - kd.dir * 0.25;
+                        const muzzleX = fighterX + kd.dir * 0.85;
+
+                        if (kd.age < kd.chargeDuration) {
+                            // STAGE 1: CHARGING ORB AT WAIST + CRACKLING BODY LIGHTNING
+                            const cPct = kd.age / kd.chargeDuration;
+                            const pulse = (0.35 + cPct * 0.95) * (1 + Math.sin(timeSec * 40) * 0.16);
+                            kd.originGroup.position.set(waistX, kd.beamY - 0.15, 0.35);
+                            kd.originGroup.scale.setScalar(pulse);
+                            kd.kameLight.position.set(waistX, kd.beamY, 1.2);
+                            kd.kameLight.intensity = 2.0 + cPct * 3.5;
+
+                            kd.lightningBolts.forEach((bolt, bIdx) => {
+                                const ang = (bIdx / kd.lightningBolts.length) * Math.PI * 2 + timeSec * 8;
+                                const r = 1.65 - cPct * 0.7;
+                                updateLightningPoints(
+                                    bolt,
+                                    waistX + Math.cos(ang) * r,
+                                    kd.beamY + Math.sin(ang) * r,
+                                    (Math.random() - 0.5) * 1.4,
+                                    waistX,
+                                    kd.beamY - 0.15,
+                                    0.35,
+                                    0.38
+                                );
+                            });
+                        } else {
+                            // STAGE 2: FULL KAMEHAMEHA BEAM + SPIRALING LIGHTNING ARCS
+                            const fireAge = kd.age - kd.chargeDuration;
+                            const fireDuration = kd.totalDuration - kd.chargeDuration;
+                            const extendT = Math.min(1, fireAge / 0.15); // Fast beam extension across arena
+                            const fadeOut = fireAge > (fireDuration - 0.25)
+                                ? Math.max(0, (fireDuration - fireAge) / 0.25)
+                                : 1.0;
+
+                            const currentTipX = lerpVal(muzzleX, kd.targetX + kd.dir * 0.65, extendT);
+                            const beamLen = Math.max(0.2, Math.abs(currentTipX - muzzleX));
+                            const midBeamX = (muzzleX + currentTipX) * 0.5;
+
+                            kd.originGroup.position.set(muzzleX, kd.beamY, 0);
+                            kd.originGroup.scale.setScalar((1.15 + Math.sin(timeSec * 50) * 0.18) * fadeOut);
+
+                            kd.beamGroup.visible = true;
+                            kd.beamGroup.position.set(midBeamX, kd.beamY, 0);
+                            const widthPulse = (1 + Math.sin(timeSec * 55) * 0.15) * fadeOut;
+                            kd.innerBeam.scale.set(widthPulse, beamLen, widthPulse);
+                            kd.outerBeam.scale.set(widthPulse, beamLen, widthPulse);
+                            kd.plasmaSheath.scale.set(widthPulse * 1.15, beamLen, widthPulse * 1.15);
+
+                            kd.blastHead.visible = true;
+                            kd.blastHead.position.set(currentTipX, kd.beamY, 0);
+                            kd.blastHead.scale.setScalar((1.2 + Math.cos(timeSec * 45) * 0.22) * fadeOut);
+
+                            kd.kameLight.position.set(midBeamX, kd.beamY + 0.5, 1.5);
+                            kd.kameLight.intensity = 4.8 * fadeOut;
+
+                            kd.beamRings.forEach((rMesh) => {
+                                const travel = ((rMesh.userData.offset + timeSec * 3.4) % 1);
+                                rMesh.position.x = (travel - 0.5) * beamLen * kd.dir;
+                                const rScale = (0.85 + Math.sin(travel * Math.PI) * 0.65) * fadeOut;
+                                rMesh.scale.setScalar(rScale);
+                            });
+
+                            kd.lightningBolts.forEach((bolt, bIdx) => {
+                                const spreadY = Math.sin(bIdx * 1.7 + timeSec * 22) * 0.72;
+                                const spreadZ = Math.cos(bIdx * 1.7 + timeSec * 22) * 0.72;
+                                updateLightningPoints(
+                                    bolt,
+                                    muzzleX,
+                                    kd.beamY + spreadY * 0.3,
+                                    spreadZ * 0.3,
+                                    currentTipX,
+                                    kd.beamY + spreadY,
+                                    spreadZ,
+                                    0.62 * fadeOut
+                                );
+                                bolt.material.opacity = 0.95 * fadeOut;
+                            });
+                        }
+
+                        if (kd.age >= kd.totalDuration) {
+                            scene.remove(proj);
+                            vfxProjectiles.splice(i, 1);
+                        }
+                    } else {
+                        proj.userData.progress += dt * 4.2;
+                        const t = Math.min(1, proj.userData.progress);
+                        proj.position.x = lerpVal(proj.userData.startX, proj.userData.targetX, t);
+                        proj.rotation.z += 0.25;
+                        if (t >= 1) {
+                            scene.remove(proj);
+                            vfxProjectiles.splice(i, 1);
+                        }
+                    }
+                }
+
+                for (let i = vfxBolts.length - 1; i >= 0; i--) {
+                    const b = vfxBolts[i];
+                    b.userData.life -= b.userData.decay;
+                    updateLightningPoints(
+                        b,
+                        b.userData.x1, b.userData.y1, b.userData.z1,
+                        b.userData.x2, b.userData.y2, b.userData.z2,
+                        b.userData.jitter
+                    );
+                    b.material.opacity = Math.max(0, b.userData.life);
+                    if (b.userData.life <= 0) {
+                        scene.remove(b);
+                        vfxBolts.splice(i, 1);
+                    }
+                }
+
+                for (let i = vfxParticles.length - 1; i >= 0; i--) {
+                    const p = vfxParticles[i];
+                    p.position.x += p.userData.vx;
+                    p.position.y += p.userData.vy;
+                    p.position.z += p.userData.vz;
+                    p.userData.vy -= 0.006;
+                    p.userData.life -= p.userData.decay;
+                    p.material.opacity = Math.max(0, p.userData.life);
+                    if (p.userData.life <= 0) {
+                        scene.remove(p);
+                        vfxParticles.splice(i, 1);
+                    }
+                }
+
+                for (let i = vfxRings.length - 1; i >= 0; i--) {
+                    const r = vfxRings[i];
+                    r.scale.x += r.userData.scaleSpeed;
+                    r.scale.y += r.userData.scaleSpeed;
+                    r.userData.life -= 0.055;
+                    r.material.opacity = Math.max(0, r.userData.life);
+                    if (r.userData.life <= 0) {
+                        scene.remove(r);
+                        vfxRings.splice(i, 1);
+                    }
+                }
+
+                for (let i = vfxSlashes.length - 1; i >= 0; i--) {
+                    const sl = vfxSlashes[i];
+                    sl.scale.addScalar(sl.userData.expandRate);
+                    sl.userData.life -= 0.075;
+                    sl.material.opacity = Math.max(0, sl.userData.life);
+                    if (sl.userData.life <= 0) {
+                        scene.remove(sl);
+                        vfxSlashes.splice(i, 1);
+                    }
+                }
+
+                for (let i = vfxPillars.length - 1; i >= 0; i--) {
+                    const pl = vfxPillars[i];
+                    pl.rotation.y += 0.22;
+                    pl.scale.x += 0.035;
+                    pl.scale.z += 0.035;
+                    pl.userData.life -= 0.038;
+                    pl.material.opacity = Math.max(0, pl.userData.life);
+                    if (pl.userData.life <= 0) {
+                        scene.remove(pl);
+                        vfxPillars.splice(i, 1);
+                    }
+                }
+
+                // Dynamic Camera Tracking (Cinematic Title Orbit vs Combat Tracking)
+                let targetCamX, targetCamY, targetCamZ, lookX, lookY;
+                if (state.inTitleScreen) {
+                    const orbitAngle = Math.sin(timeSec * 0.22) * 0.34 + state.camUserAzimuth;
+                    const orbitDist = 9.5;
+                    targetCamX = Math.sin(orbitAngle) * orbitDist - 0.4;
+                    targetCamY = 2.65 + Math.sin(timeSec * 0.35) * 0.2 + state.camUserElevation * 2.5;
+                    targetCamZ = Math.cos(orbitAngle) * orbitDist;
+                    lookX = 0.2;
+                    lookY = 2.3;
+                } else {
+                    const midX = (state.p1.x + state.p2.x) * 0.35;
+                    const baseRadius = 11.4 - state.camZoomTarget;
+                    const az = state.camUserAzimuth + Math.sin(timeSec * 0.45) * 0.04;
+                    const el = 0.27 + state.camUserElevation;
+
+                    let shakeX = 0, shakeY = 0;
+                    if (state.camShake > 0) {
+                        shakeX = (Math.random() - 0.5) * state.camShake;
+                        shakeY = (Math.random() - 0.5) * state.camShake;
+                        state.camShake = Math.max(0, state.camShake - dt * 2.2);
+                    }
+
+                    targetCamX = midX + Math.sin(az) * baseRadius + shakeX;
+                    targetCamY = 1.8 + Math.sin(el) * baseRadius * 0.55 + shakeY;
+                    targetCamZ = Math.cos(az) * baseRadius;
+                    lookX = midX;
+                    lookY = 2.05;
+                }
+
+                camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 5.5);
+                camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 5.5);
+                camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, dt * 5.5);
+                camera.lookAt(lookX, lookY, 0);
+
+                renderer.render(scene, camera);
+            } else {
+                renderFallback2DScene(timeSec);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Expose all handlers globally on window
+        Object.assign(window, {
+            setTitleMenuIndex,
+            cycleTitleMode,
+            cycleTitleDifficulty,
+            toggleMathOperation,
+            toggleDefaultStyleInModal,
+            toggleAtmosphereFX,
+            launchMatchFromTitle,
+            openTitleScreenFromMatch,
+            resumeMatchFromTitle,
+            quickSetMode,
+            quickSetDifficulty,
+            selectMode,
+            selectDifficulty,
+            setActiveInputPlayer,
+            setPreferredMove,
+            startMatch,
+            pressDigit,
+            pickChoice,
+            clearDigit,
+            submitPlayerAnswer,
+            triggerDemoKamehameha,
+            openQuestionManager,
+            closeQuestionManager,
+            addCustomQuestion,
+            addFiveRandomQuestions,
+            removeQuestionAt,
+            resetDefault20Questions,
+            openMainMenu,
+            closeMainMenu,
+            toggleSound,
+            toggleFullscreen,
+            resetCameraView
+        });
+
+        function bootGame() {
+            generateQuestionBank(20);
+            syncModeAndDiffUI();
+            setTitleMenuIndex(1);
+            init3DArena();
+            requestAnimationFrame(gameLoop);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootGame);
+        } else {
+            bootGame();
+        }
+    </script>
+</body>
+
+</html>

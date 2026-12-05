@@ -1,0 +1,2881 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AYAT GOL! 3D - Sambung Ayat TPA (An-Nas – Ad-Dhuha)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Amiri (Arabic Quranic clarity), Fredoka, Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fredoka:wght@600;700;800&family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --font-sans: 'Plus Jakarta Sans', sans-serif;
+            --font-title: 'Fredoka', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-arabic: 'Amiri', serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-sans);
+            background-color: #09111f;
+            color: #f8fafc;
+        }
+
+        .font-mono-timer {
+            font-family: var(--font-mono);
+        }
+
+        .font-alba-title {
+            font-family: var(--font-title);
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .font-arabic {
+            font-family: var(--font-arabic);
+            direction: rtl;
+            unicode-bidi: isolate;
+            line-height: 1.9;
+        }
+
+        /* 3D WebGL Canvas Fullscreen Background */
+        #webglCanvasContainer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Alba-Style Menu Buttons */
+        .alba-menu-btn {
+            font-family: var(--font-title);
+            letter-spacing: 0.04em;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+        }
+        .alba-menu-btn:hover {
+            transform: scale(1.1);
+            color: #fef08a;
+        }
+        .alba-menu-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* Bottom Striker Panel Styling */
+        .striker-panel {
+            background: rgba(11, 24, 41, 0.94);
+            border: 1.5px solid rgba(20, 184, 166, 0.48);
+            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.6), 0 0 24px rgba(20, 184, 166, 0.16);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Placed Blue/Teal Arabic Word Pill */
+        .word-pill-placed {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border: 1px solid #6ee7b7;
+            box-shadow: 0 3px 0 #065f46, 0 3px 8px rgba(16, 185, 129, 0.35);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .word-pill-placed:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .word-pill-placed:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 #065f46;
+        }
+
+        /* Unplaced Bank Word Button */
+        .word-pill-bank {
+            background: #182538;
+            border: 1.5px solid #2c3e59;
+            box-shadow: 0 3px 0 #0d1522;
+            transition: all 0.12s ease;
+        }
+        .word-pill-bank:hover {
+            background: #21324b;
+            border-color: #38bdf8;
+            transform: translateY(-1px);
+        }
+        .word-pill-bank:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 #0d1522;
+        }
+
+        /* Gold TENDANG Button */
+        .btn-kick-gold {
+            background: linear-gradient(180deg, #866f21 0%, #685516 100%);
+            border: 1.5px solid #a98e2e;
+            color: #090e17;
+            transition: all 0.15s ease;
+        }
+        .btn-kick-gold.is-ready {
+            background: linear-gradient(180deg, #e0b32a 0%, #a98016 100%);
+            border-color: #fef08a;
+            color: #090e17;
+            box-shadow: 0 4px 18px rgba(234, 179, 8, 0.4);
+        }
+        .btn-kick-gold.is-ready:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-7px); }
+            40%, 80% { transform: translateX(7px); }
+        }
+        .shake-card {
+            animation: shakeError 0.4s ease-in-out;
+        }
+
+        /* Subtle vignette for Alba-style 3D title screen */
+        .menu-vignette {
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0.62) 100%);
+        }
+    </style>
+</head>
+<body class="w-screen h-screen overflow-hidden select-none">
+
+    <!-- =================================================================== -->
+    <!-- 0. 3D THREE.JS WEBGL CANVAS CONTAINER                               -->
+    <!-- =================================================================== -->
+    <div id="webglCanvasContainer"></div>
+
+    <!-- =================================================================== -->
+    <!-- 1. INITIAL 3D TITLE & MAIN MENU SCREEN                              -->
+    <!-- =================================================================== -->
+    <section id="albaTitleScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-between py-8 px-4 menu-vignette transition-opacity duration-500">
+        <!-- Top Bar on Title Screen: Audio Controls & Fullscreen -->
+        <div class="w-full max-w-6xl flex items-center justify-between">
+            <div class="px-3.5 py-1.5 rounded-full bg-slate-900/60 backdrop-blur-md border border-white/15 flex items-center gap-2 text-xs font-bold text-slate-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Edisi TPA Juz 30 • An-Nas s.d. Ad-Dhuha</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleMusicState()" class="px-3 py-1.5 rounded-full bg-slate-900/65 hover:bg-slate-800/80 backdrop-blur-md border border-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                    <i id="menuMusicIcon" class="fa-solid fa-volume-high text-emerald-400"></i>
+                    <span id="menuMusicText">Musik ON</span>
+                </button>
+                <button type="button" onclick="toggleSfxState()" class="px-3 py-1.5 rounded-full bg-slate-900/65 hover:bg-slate-800/80 backdrop-blur-md border border-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                    <i id="menuSfxIcon" class="fa-solid fa-bolt text-sky-400"></i>
+                    <span id="menuSfxText">SFX ON</span>
+                </button>
+                <button type="button" onclick="toggleFullscreenView()" class="px-3 py-1.5 rounded-full bg-slate-900/65 hover:bg-slate-800/80 backdrop-blur-md border border-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-expand text-amber-300"></i>
+                    <span class="hidden sm:inline">Layar Penuh</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Content: Title + Active Settings Summary + Vertical Menu -->
+        <div class="flex flex-col items-center text-center my-auto max-w-xl w-full">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 text-xs font-extrabold tracking-widest uppercase mb-2 backdrop-blur-sm">
+                <span>🕌 Game Edukasi Anak TPA 3D</span>
+            </div>
+
+            <h1 class="font-alba-title text-6xl sm:text-7xl md:text-8xl font-extrabold text-white tracking-tight leading-none">
+                AYAT GOL!
+            </h1>
+            <p class="font-alba-title text-lg sm:text-2xl text-amber-100 tracking-wide mt-1">
+                Petualangan Sambung Ayat (An-Nas – Ad-Dhuha)
+            </p>
+
+            <!-- Current Active Settings Pill -->
+            <button type="button" onclick="openSettingsModal()" class="mt-4 px-4 py-1.5 rounded-full bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-bold text-slate-200 flex flex-wrap items-center justify-center gap-2 shadow-lg transition group">
+                <span>Level: <strong id="titleSummaryLevel" class="text-emerald-400 uppercase">MUDAH</strong></span>
+                <span class="text-slate-500">•</span>
+                <span>Mode: <strong id="titleSummaryMode" class="text-amber-400">Solo Santri</strong></span>
+                <span class="text-slate-500">•</span>
+                <span>Durasi: <strong id="titleSummaryDuration" class="text-sky-400">3 Menit</strong></span>
+                <i class="fa-solid fa-sliders text-xs text-slate-400 group-hover:text-white ml-1 transition"></i>
+            </button>
+
+            <!-- Vertical Menu Stack -->
+            <nav class="mt-8 sm:mt-10 flex flex-col items-center gap-3.5 sm:gap-4">
+                <button type="button" onclick="startMatchFromMainMenu()" class="alba-menu-btn text-2xl sm:text-3xl font-bold text-white flex items-center gap-3 group">
+                    <i class="fa-solid fa-play text-sm text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    <span>Mulai Main</span>
+                    <i class="fa-solid fa-futbol text-sm text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </button>
+
+                <button type="button" onclick="openSettingsModal()" class="alba-menu-btn text-xl sm:text-2xl font-bold text-white/90 flex items-center gap-3 group">
+                    <i class="fa-solid fa-caret-right text-sm text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    <span>Pengaturan</span>
+                    <i class="fa-solid fa-caret-left text-sm text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </button>
+
+                <button type="button" onclick="openLeaderboardView()" class="alba-menu-btn text-xl sm:text-2xl font-bold text-white/90 flex items-center gap-3 group">
+                    <i class="fa-solid fa-caret-right text-sm text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    <span>Papan Skor</span>
+                    <i class="fa-solid fa-caret-left text-sm text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </button>
+
+                <button type="button" onclick="openHowToPlayModal()" class="alba-menu-btn text-xl sm:text-2xl font-bold text-white/90 flex items-center gap-3 group">
+                    <i class="fa-solid fa-caret-right text-sm text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    <span>Cara Bermain</span>
+                    <i class="fa-solid fa-caret-left text-sm text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Bottom Hint on Title Screen -->
+        <div class="text-center text-xs text-white/85 font-medium drop-shadow">
+            Pilih level hafalan (<span class="text-emerald-300 font-bold">Mudah, Sedang, Sulit</span>), mode &amp; durasi di <button type="button" onclick="openSettingsModal()" class="underline font-bold text-amber-300 hover:text-amber-200">Pengaturan</button> sebelum menekan <strong>Mulai Main</strong>.
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 2. GAMEPLAY HUD (Hidden on Title Screen, Shown in Match)            -->
+    <!-- =================================================================== -->
+    <div id="gameplayHudWrapper" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between">
+
+        <!-- TOP HEADER BAR -->
+        <header class="pointer-events-auto h-[48px] w-full bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between shrink-0">
+            <!-- Left Section -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="returnToAlbaTitleScreen()" class="w-8 h-8 rounded-full bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center text-xs transition" title="Kembali ke Menu Utama">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+
+                <div class="w-7 h-7 rounded-lg bg-[#132d2a] border border-emerald-500/30 flex items-center justify-center text-xs shrink-0">
+                    🕌
+                </div>
+
+                <div class="leading-none truncate">
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-black text-xs sm:text-sm tracking-tight text-[#4ade80]">AYAT GOL!</span>
+                        <span id="headerLevelBadge" class="px-2 py-0.5 rounded bg-[#1b365d] border border-sky-500/40 text-[#60a5fa] font-extrabold text-[10px]">
+                            Mudah
+                        </span>
+                        <span id="headerModeBadge" class="px-2 py-0.5 rounded bg-[#3b2e1a] border border-amber-500/40 text-[#fbbf24] font-extrabold text-[10px]">
+                            Solo Santri
+                        </span>
+                    </div>
+                    <div id="headerGrammarSub" class="text-[10px] text-slate-400 font-medium truncate mt-0.5">
+                        QS. An-Nas – Al-'Asr
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Section: Digital Timer Pill -->
+            <div class="absolute left-1/2 -translate-x-1/2 pointer-events-none">
+                <div class="px-3.5 py-1 rounded-full bg-[#090e17] border border-slate-700/80 shadow-inner">
+                    <span id="headerTimerDisplay" class="font-mono-timer text-xs sm:text-sm font-extrabold text-[#38bdf8] tracking-widest">
+                        03:00
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right Section -->
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="togglePauseModal()" class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-pause text-[10px]"></i>
+                    <span class="hidden md:inline">Jeda</span>
+                </button>
+
+                <button type="button" onclick="openSettingsModal()" class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-[11px] flex items-center gap-1.5 transition" title="Pengaturan">
+                    <i class="fa-solid fa-sliders text-[10px]"></i>
+                    <span class="hidden lg:inline">Setting</span>
+                </button>
+
+                <button type="button" onclick="cycleCameraAngle()" class="px-2.5 py-1 rounded-lg bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold text-[11px] flex items-center gap-1.5 transition" title="Ganti Sudut Kamera 3D">
+                    <i class="fa-solid fa-video text-[10px]"></i>
+                    <span id="cameraAngleText" class="hidden lg:inline">Kamera 1</span>
+                </button>
+
+                <button type="button" onclick="toggleMusicState()" id="btnMusicToggle" class="px-2.5 py-1 rounded-lg bg-[#0d3326] border border-emerald-500/50 text-[#34d399] font-bold text-[11px] flex items-center gap-1.5 transition">
+                    <i id="iconMusicToggle" class="fa-solid fa-volume-high text-[10px]"></i>
+                    <span id="textMusicToggle" class="hidden md:inline">Musik ON</span>
+                </button>
+
+                <button type="button" onclick="toggleSfxState()" id="btnSfxToggle" class="px-2.5 py-1 rounded-lg bg-[#132a4a] border border-sky-500/50 text-[#60a5fa] font-bold text-[11px] flex items-center gap-1.5 transition">
+                    <i id="iconSfxToggle" class="fa-solid fa-volume-high text-[10px]"></i>
+                    <span id="textSfxToggle" class="hidden md:inline">SFX On</span>
+                </button>
+
+                <button type="button" onclick="toggleFullscreenView()" id="btnFullscreenToggle" class="px-2.5 py-1 rounded-lg bg-[#132d2a] hover:bg-slate-700 border border-emerald-500/40 text-[#34d399] font-bold text-[11px] flex items-center gap-1.5 transition">
+                    <i id="iconFullscreenToggle" class="fa-solid fa-expand text-[10px]"></i>
+                    <span id="textFullscreenToggle" class="hidden xl:inline">Layar Penuh</span>
+                </button>
+
+                <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1e293b] border border-slate-700 text-slate-200 font-bold text-[11px]">
+                    <i class="fa-solid fa-trophy text-amber-400 text-[10px]"></i>
+                    <span id="headerDurationBadge">Cepat (3 Menit)</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Top-Right Banner Pill & Camera Drag Hint -->
+        <div class="w-full px-4 pt-2.5 flex items-center justify-between pointer-events-none">
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/75 backdrop-blur-md border border-slate-700/70 text-[11px] text-slate-300">
+                <i class="fa-solid fa-arrows-up-down-left-right text-sky-400"></i>
+                <span>Geser layar untuk melihat keliling stadion 3D</span>
+            </div>
+
+            <div class="ml-auto px-3.5 py-1.5 rounded-full bg-[#111c2d]/95 border border-slate-700/80 shadow-lg flex items-center gap-2 text-[11px] sm:text-xs font-bold text-amber-400">
+                <span>📖</span>
+                <span>Sambung &amp; susun ayat lanjutan dari kanan ke kiri!</span>
+            </div>
+        </div>
+
+        <!-- Floating Goal / Save Popup Notification -->
+        <div id="shotPopupToast" class="hidden fixed left-1/2 -translate-x-1/2 top-[26%] z-40 pointer-events-none">
+            <div id="shotPopupInner" class="px-6 py-2.5 rounded-2xl font-black text-xl sm:text-3xl tracking-wider shadow-2xl border-2">
+                GOL! +100 PTS
+            </div>
+        </div>
+
+        <!-- BOTTOM INTERACTIVE SAMBUNG AYAT PANEL -->
+        <div class="w-full flex justify-center pb-2.5 px-2 pointer-events-none mt-auto">
+            <div id="bottomStrikerCard" class="pointer-events-auto striker-panel w-full max-w-[720px] max-h-[64vh] overflow-y-auto rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2">
+
+                <!-- Row 1: Header (Mode + Counter | Audio AR + Streak + Points) -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs sm:text-sm">⚽</span>
+                        <span id="panelModeLabel" class="font-black text-xs sm:text-[13px] tracking-wider uppercase text-slate-100">
+                            SOLO SANTRI
+                        </span>
+                        <span id="panelQuestionCounter" class="px-2 py-0.5 rounded bg-[#1e293b] border border-slate-700 text-slate-300 font-extrabold text-[10px]">
+                            1/20
+                        </span>
+                        <span id="panelSurahBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-[10px]">
+                            QS. An-Nas • Ayat 3 → 4
+                        </span>
+                        <span id="panelDuelScorePill" class="hidden px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-slate-300">
+                            P1: 0 | P2: 0
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- Speak Arabic Preceding Verse Button -->
+                        <button type="button" onclick="speakPrevAyat()" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold text-[10px] flex items-center gap-1 transition" title="Dengarkan bacaan ayat sebelumnya">
+                            <i class="fa-solid fa-volume-low"></i>
+                            <span class="hidden sm:inline">Baca Soal</span>
+                        </button>
+
+                        <!-- Streak Pill -->
+                        <div id="panelStreakBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded bg-[#422813] border border-amber-500/50 text-[#fbbf24] font-extrabold text-[11px]">
+                            <span>🔥</span>
+                            <span id="panelStreakValue">2x</span>
+                        </div>
+
+                        <!-- Score Pill -->
+                        <div class="px-2.5 py-0.5 rounded bg-[#332811] border border-amber-500/40 text-[#fbbf24] font-extrabold text-[11px] tracking-wide">
+                            <span id="panelScoreValue">0 PTS</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Ayat Sebelumnya Prompt Bar (Sambung Ayat) -->
+                <div>
+                    <button type="button" onclick="toggleAyatHintDrawer()" class="w-full px-3 py-2 rounded-xl bg-[#091322] border border-teal-500/30 hover:border-teal-400/60 flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 w-full min-w-0">
+                            <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 shrink-0">
+                                <span>📖</span>
+                                <span>Lanjutkan ayat:</span>
+                            </div>
+                            <div id="panelPrevAyatText" dir="rtl" class="font-arabic text-lg sm:text-2xl font-bold text-white text-right leading-relaxed truncate">
+                                إِلَٰهِ النَّاسِ
+                            </div>
+                        </div>
+                        <i id="grammarChevronIcon" class="fa-solid fa-caret-down text-amber-400 text-xs shrink-0 transition-transform"></i>
+                    </button>
+
+                    <!-- Collapsible Hint Drawer (Arti & Latin Ayat Lanjutan + Bantu 1 Kata) -->
+                    <div id="grammarHintDrawer" class="hidden mt-1.5 px-3 py-2 rounded-lg bg-sky-950/75 border border-sky-500/30 text-[11px] text-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div id="ayatMeaningLabel" class="font-semibold text-emerald-300">💡 Arti ayat lanjutan: ...</div>
+                            <div id="ayatLatinLabel" class="text-sky-200/90 italic">Cara baca: ...</div>
+                        </div>
+                        <button type="button" onclick="applyOneWordHint()" class="px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10px] shrink-0 transition">
+                            💡 Bantu 1 Kata
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 3: Arabic RTL Assembly Dropzone -->
+                <div id="assemblyDropzone"
+                     dir="rtl"
+                     ondragover="onAllowDrop(event)"
+                     ondrop="onDropWordToZone(event)"
+                     class="min-h-[58px] rounded-xl bg-[#07101e] border border-slate-800/90 px-3 py-2 flex flex-wrap items-center justify-start gap-2 transition-all">
+                </div>
+
+                <!-- Row 4: Ready Status & Validation Bar -->
+                <div id="allWordsReadyBanner" class="hidden text-[11px] sm:text-xs font-bold text-[#34d399] flex items-center gap-1.5 px-1">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Semua potongan ayat terpasang! Tekan TENDANG untuk menembak.</span>
+                </div>
+
+                <div id="shotValidationBanner" class="hidden px-3 py-1.5 rounded-lg bg-[#071f1e] border border-emerald-500/50 text-[11px] sm:text-xs font-bold text-[#34d399]">
+                    Masya Allah! Sambungan ayat benar!
+                </div>
+
+                <!-- Row 5: Scrambled Arabic Word Bank (RTL) -->
+                <div id="scrambledBankZone" dir="rtl" class="min-h-[42px] flex flex-wrap items-center justify-center gap-2"></div>
+
+                <!-- Row 6: Bottom Controls (`↩`, `↻`, `💡`, and `⚽ TENDANG!`) -->
+                <div class="flex items-center gap-2 pt-0.5">
+                    <button type="button" onclick="undoLastPlacedWord()" class="w-10 h-10 rounded-xl bg-[#162235] hover:bg-[#1e2e47] border border-slate-700/80 text-slate-300 flex items-center justify-center text-xs transition" title="Batalkan kata terakhir">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+
+                    <button type="button" onclick="resetCurrentSentence()" class="w-10 h-10 rounded-xl bg-[#162235] hover:bg-[#1e2e47] border border-slate-700/80 text-slate-300 flex items-center justify-center text-xs transition" title="Ulangi susunan">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+
+                    <button type="button" onclick="applyOneWordHint()" class="w-10 h-10 rounded-xl bg-[#162235] hover:bg-[#1e2e47] border border-amber-500/40 text-amber-300 flex items-center justify-center text-xs transition" title="Bantuan 1 Potongan Kata">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </button>
+
+                    <button type="button" onclick="executePenaltyKick()" id="btnMainKick" class="btn-kick-gold flex-1 h-10 rounded-xl font-black text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2">
+                        <span>⚽</span>
+                        <span id="btnMainKickText">TENDANG!</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 3. SETTINGS MODAL (Pilih Level Surat, Mode, Durasi, Suasana 3D)     -->
+    <!-- =================================================================== -->
+    <div id="settingsModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="striker-panel rounded-3xl max-w-3xl w-full p-5 sm:p-6 border border-teal-500/40 my-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl">
+                        ⚙️
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-black text-lg sm:text-xl text-emerald-400">PENGATURAN SAMBUNG AYAT</h2>
+                            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 font-extrabold text-[10px] uppercase">TPA 3D</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Pilih tingkat surat (An-Nas s.d. Ad-Dhuha), mode santri, durasi &amp; suasana stadion</p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- 1. Pilih Tingkat Hafalan -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                        1. Tingkat Hafalan Surat (An-Nas – Ad-Dhuha)
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button type="button" onclick="selectLevel('easy')" id="levelBtn-easy" class="p-3 rounded-2xl border-2 text-left transition-all bg-sky-500/20 border-sky-400">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-sm text-white">🟢 MUDAH</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">20 Soal</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300">An-Nas, Al-Falaq, Al-Ikhlas, Al-Lahab, An-Nasr, Al-Kafirun, Al-Kautsar, Al-'Asr.</p>
+                        </button>
+
+                        <button type="button" onclick="selectLevel('medium')" id="levelBtn-medium" class="p-3 rounded-2xl border-2 text-left transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-sm text-white">🟡 SEDANG</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">20 Soal</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300">Al-Ma'un, Quraisy, Al-Fil, Al-Humazah, At-Takatsur, Al-Qari'ah, Al-'Adiyat, Al-Qadr.</p>
+                        </button>
+
+                        <button type="button" onclick="selectLevel('hard')" id="levelBtn-hard" class="p-3 rounded-2xl border-2 text-left transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-sm text-white">🔴 SULIT</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">20 Soal</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300">Az-Zalzalah, Al-Bayyinah, Al-'Alaq, At-Tin, Al-Insyirah, Ad-Dhuha.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Mode Pertandingan & 3. Durasi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                            2. Mode Bermain
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="selectMode('solo')" id="modeBtn-solo" class="p-2.5 rounded-2xl border-2 text-left transition-all bg-amber-500/20 border-amber-400">
+                                <div class="font-extrabold text-xs text-white">⚽ Solo Santri</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">1 Pemain (20 Soal)</div>
+                            </button>
+                            <button type="button" onclick="selectMode('duel')" id="modeBtn-duel" class="p-2.5 rounded-2xl border-2 text-left transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                                <div class="font-extrabold text-xs text-white">⚔️ Duel Santri</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">2 Pemain Bergantian</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                            3. Durasi Pertandingan
+                        </label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="selectDuration(60, 'Kilat (1 Menit)')" id="durBtn-60" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                                <div class="text-[10px] font-bold text-amber-400">⚡ Kilat</div>
+                                <div class="font-black text-xs text-white">1 Menit</div>
+                            </button>
+                            <button type="button" onclick="selectDuration(180, 'Cepat (3 Menit)')" id="durBtn-180" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-emerald-500/20 border-emerald-400">
+                                <div class="text-[10px] font-bold text-emerald-300">🏆 Cepat</div>
+                                <div class="font-black text-xs text-white">3 Menit</div>
+                            </button>
+                            <button type="button" onclick="selectDuration(300, 'Penuh (5 Menit)')" id="durBtn-300" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                                <div class="text-[10px] font-bold text-sky-300">⏱️ Penuh</div>
+                                <div class="font-black text-xs text-white">5 Menit</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Suasana Stadion 3D -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
+                        4. Suasana Stadion 3D
+                    </label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="selectEnvironmentTheme('sunset')" id="envBtn-sunset" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-amber-500/20 border-amber-400">
+                            <div class="font-extrabold text-xs text-white">🌅 Sore Senja</div>
+                            <div class="text-[10px] text-slate-300">Langit Hangat</div>
+                        </button>
+                        <button type="button" onclick="selectEnvironmentTheme('day')" id="envBtn-day" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                            <div class="font-extrabold text-xs text-white">☀️ Siang Cerah</div>
+                            <div class="text-[10px] text-slate-300">Langit Biru Klasik</div>
+                        </button>
+                        <button type="button" onclick="selectEnvironmentTheme('night')" id="envBtn-night" class="p-2.5 rounded-2xl border-2 text-center transition-all bg-slate-800/70 border-slate-700 hover:border-slate-500">
+                            <div class="font-extrabold text-xs text-white">🌙 Malam Stadion</div>
+                            <div class="text-[10px] text-slate-300">Lampu Sorot Penuh</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Nama Santri -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-black text-xs">P1</span>
+                        <input id="player1NameInput" type="text" value="Santri 1" maxlength="16" class="w-full bg-transparent text-white font-bold text-xs sm:text-sm focus:outline-none" placeholder="Nama Santri 1">
+                    </div>
+                    <div id="player2InputBox" class="hidden bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 flex items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-black text-xs">P2</span>
+                        <input id="player2NameInput" type="text" value="Santri 2" maxlength="16" class="w-full bg-transparent text-white font-bold text-xs sm:text-sm focus:outline-none" placeholder="Nama Santri 2">
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
+                    <button type="button" onclick="closeSettingsModal()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-extrabold text-xs sm:text-sm transition">
+                        Simpan ke Menu Utama
+                    </button>
+                    <button type="button" onclick="saveSettingsAndPlayNow()" class="w-full flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:brightness-110 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-lg flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-play"></i>
+                        <span>SIMPAN &amp; MULAI SAMBUNG AYAT!</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 4. HOW TO PLAY MODAL                                                -->
+    <!-- =================================================================== -->
+    <div id="howToPlayModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="striker-panel rounded-3xl max-w-lg w-full p-6 border border-teal-500/40">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">📖</span>
+                    <h3 class="text-lg font-black text-white">Cara Bermain AYAT GOL! TPA</h3>
+                </div>
+                <button type="button" onclick="closeHowToPlayModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex gap-3">
+                    <span class="font-black text-emerald-400">1.</span>
+                    <span>Pilih tingkat hafalan (<strong>Mudah, Sedang, Sulit</strong>) dari surat <strong>An-Nas sampai Ad-Dhuha</strong> pada menu <strong>Pengaturan</strong>.</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex gap-3">
+                    <span class="font-black text-amber-400">2.</span>
+                    <span>Perhatikan <strong>ayat sebelumnya</strong> yang muncul di kotak soal, lalu ketuk atau seret potongan kata bahasa Arab secara berurutan (dari kanan ke kiri) untuk menyambung ayat berikutnya.</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex gap-3">
+                    <span class="font-black text-sky-400">3.</span>
+                    <span>Tekan tombol <strong class="text-amber-300">⚽ TENDANG!</strong>. Jika sambungan ayat benar, bola 3D akan melengkung mencetak <strong>GOL!</strong>. Klik kotak soal jika ingin melihat arti atau cara baca Latinnya.</span>
+                </div>
+            </div>
+            <button type="button" onclick="closeHowToPlayModal()" class="mt-5 w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition">
+                Siap Bermain!
+            </button>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 5. PAUSE MODAL                                                      -->
+    <!-- =================================================================== -->
+    <div id="pauseModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="striker-panel rounded-3xl max-w-sm w-full p-6 text-center border border-slate-700">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-pause"></i>
+            </div>
+            <h3 class="text-lg font-black text-white">Permainan Dijeda</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Waktu dihentikan sementara.</p>
+            <div class="space-y-2">
+                <button type="button" onclick="togglePauseModal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm transition">
+                    Lanjutkan Bermain
+                </button>
+                <button type="button" onclick="restartCurrentMatch()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm transition">
+                    Ulangi Permainan
+                </button>
+                <button type="button" onclick="returnToAlbaTitleScreen()" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold text-xs sm:text-sm transition">
+                    Kembali ke Menu Utama
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 6. END OF MATCH / FULL TIME MODAL                                   -->
+    <!-- =================================================================== -->
+    <div id="endMatchModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="striker-panel rounded-3xl max-w-md w-full p-6 text-center border border-teal-500/40">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-400/20 border border-amber-400/50 text-amber-300 flex items-center justify-center text-2xl mb-2">
+                🏆
+            </div>
+            <span id="endMatchBadge" class="px-3 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 font-extrabold text-[10px] uppercase">
+                Selesai • Mudah
+            </span>
+            <h2 id="endMatchTitle" class="text-xl sm:text-2xl font-black text-white mt-2">
+                ALHAMDULILLAH SELESAI!
+            </h2>
+            <div id="endMatchStatsContainer" class="my-4"></div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="restartCurrentMatch()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm transition">
+                    Main Lagi
+                </button>
+                <button type="button" onclick="openLeaderboardView()" class="py-2.5 px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-bold text-xs sm:text-sm transition">
+                    Papan Skor
+                </button>
+                <button type="button" onclick="returnToAlbaTitleScreen()" class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs sm:text-sm transition">
+                    Menu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 7. LEADERBOARD (PAPAN SKOR) MODAL                                   -->
+    <!-- =================================================================== -->
+    <div id="leaderboardModalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="striker-panel rounded-3xl max-w-xl w-full p-5 border border-amber-400/40 flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-trophy text-amber-400 text-lg"></i>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-black text-white">Papan Skor AYAT GOL! TPA</h3>
+                        <p class="text-[11px] text-slate-400">Daftar santri terbaik sambung ayat An-Nas – Ad-Dhuha</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLeaderboardView()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 my-3">
+                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <button type="button" onclick="setLbFilter('all')" id="lbTab-all" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950">Semua</button>
+                    <button type="button" onclick="setLbFilter('easy')" id="lbTab-easy" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">Mudah</button>
+                    <button type="button" onclick="setLbFilter('medium')" id="lbTab-medium" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">Sedang</button>
+                    <button type="button" onclick="setLbFilter('hard')" id="lbTab-hard" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">Sulit</button>
+                </div>
+
+                <button type="button" onclick="clearLeaderboardHistory()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold">
+                    Reset Skor
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-900 text-slate-400 text-[10px] uppercase font-extrabold border-b border-slate-800">
+                            <th class="py-2 px-3 text-center w-10">#</th>
+                            <th class="py-2 px-3">Santri</th>
+                            <th class="py-2 px-3 text-center">Level</th>
+                            <th class="py-2 px-3 text-center">Gol</th>
+                            <th class="py-2 px-3 text-right">Skor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardTableBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT: 3D THREE.JS WORLD + SAMBUNG AYAT TPA ENGINE             -->
+    <!-- =================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+           1. BANK SOAL SAMBUNG AYAT TPA (AN-NAS SAMPAI AD-DHUHA — 22 SURAT)
+           ------------------------------------------------------------------- */
+        const QUESTIONS_DB = {
+            // LEVEL MUDAH: An-Nas, Al-Falaq, Al-Ikhlas, Al-Lahab, An-Nasr, Al-Kafirun, Al-Kautsar, Al-'Asr
+            easy: [
+                {
+                    surah: "QS. An-Nas • Ayat 3 → 4",
+                    prevAyat: "إِلَٰهِ النَّاسِ",
+                    words: ["مِنْ", "شَرِّ", "الْوَسْوَاسِ", "الْخَنَّاسِ"],
+                    latin: "Min syarril-waswaasil-khannaas",
+                    meaning: "Dari kejahatan (bisikan) setan yang bersembunyi."
+                },
+                {
+                    surah: "QS. An-Nas • Ayat 4 → 5",
+                    prevAyat: "مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ",
+                    words: ["الَّذِي", "يُوَسْوِسُ", "فِي", "صُدُورِ", "النَّاسِ"],
+                    latin: "Alladzii yuwaswisu fii shuduurin-naas",
+                    meaning: "Yang membisikkan (kejahatan) ke dalam dada manusia."
+                },
+                {
+                    surah: "QS. An-Nas • Ayat 5 → 6",
+                    prevAyat: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ",
+                    words: ["مِنَ", "الْجِنَّةِ", "وَالنَّاسِ"],
+                    latin: "Minal-jinnati wan-naas",
+                    meaning: "Dari (golongan) jin dan manusia."
+                },
+                {
+                    surah: "QS. Al-Falaq • Ayat 1 → 2",
+                    prevAyat: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
+                    words: ["مِنْ", "شَرِّ", "مَا", "خَلَقَ"],
+                    latin: "Min syarri maa khalaq",
+                    meaning: "Dari kejahatan (makhluk yang) Dia ciptakan."
+                },
+                {
+                    surah: "QS. Al-Falaq • Ayat 2 → 3",
+                    prevAyat: "مِنْ شَرِّ مَا خَلَقَ",
+                    words: ["وَمِنْ", "شَرِّ", "غَاسِقٍ", "إِذَا", "وَقَبَ"],
+                    latin: "Wa min syarri ghaasiqin idzaa waqab",
+                    meaning: "Dan dari kejahatan malam apabila telah gelap gulita."
+                },
+                {
+                    surah: "QS. Al-Falaq • Ayat 3 → 4",
+                    prevAyat: "وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ",
+                    words: ["وَمِنْ", "شَرِّ", "النَّفَّاثَاتِ", "فِي", "الْعُقَدِ"],
+                    latin: "Wa min syarrin-naffaatsaati fil-'uqad",
+                    meaning: "Dan dari kejahatan penyihir yang meniup pada buhul-buhul."
+                },
+                {
+                    surah: "QS. Al-Falaq • Ayat 4 → 5",
+                    prevAyat: "وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ",
+                    words: ["وَمِنْ", "شَرِّ", "حَاسِدٍ", "إِذَا", "حَسَدَ"],
+                    latin: "Wa min syarri haasidin idzaa hasad",
+                    meaning: "Dan dari kejahatan orang yang dengki apabila ia dengki."
+                },
+                {
+                    surah: "QS. Al-Ikhlas • Ayat 2 → 3",
+                    prevAyat: "اللَّهُ الصَّمَدُ",
+                    words: ["لَمْ", "يَلِدْ", "وَلَمْ", "يُولَدْ"],
+                    latin: "Lam yalid wa lam yuulad",
+                    meaning: "Dia tidak beranak dan tidak pula diperanakkan."
+                },
+                {
+                    surah: "QS. Al-Ikhlas • Ayat 3 → 4",
+                    prevAyat: "لَمْ يَلِدْ وَلَمْ يُولَدْ",
+                    words: ["وَلَمْ", "يَكُنْ", "لَهُ", "كُفُوًا", "أَحَدٌ"],
+                    latin: "Wa lam yakul lahuu kufuwan ahad",
+                    meaning: "Dan tidak ada sesuatu yang setara dengan Dia."
+                },
+                {
+                    surah: "QS. Al-Lahab • Ayat 1 → 2",
+                    prevAyat: "تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ",
+                    words: ["مَا", "أَغْنَىٰ", "عَنْهُ", "مَالُهُ", "وَمَا", "كَسَبَ"],
+                    latin: "Maa aghnaa 'anhu maaluhuu wa maa kasab",
+                    meaning: "Tidaklah berguna baginya hartanya dan apa yang dia usahakan."
+                },
+                {
+                    surah: "QS. Al-Lahab • Ayat 2 → 3",
+                    prevAyat: "مَا أَغْنَىٰ عَنْهُ مَالُهُ وَمَا كَسَبَ",
+                    words: ["سَيَصْلَىٰ", "نَارًا", "ذَاتَ", "لَهَبٍ"],
+                    latin: "Sayashlaa naaran dzaata lahab",
+                    meaning: "Kelak dia akan masuk ke dalam api yang bergejolak (neraka)."
+                },
+                {
+                    surah: "QS. Al-Lahab • Ayat 3 → 4",
+                    prevAyat: "سَيَصْلَىٰ نَارًا ذَاتَ لَهَبٍ",
+                    words: ["وَامْرَأَتُهُ", "حَمَّالَةَ", "الْحَطَبِ"],
+                    latin: "Wamra'atuhuu hammaalatal-hathab",
+                    meaning: "Dan (begitu pula) istrinya, pembawa kayu bakar."
+                },
+                {
+                    surah: "QS. Al-Lahab • Ayat 4 → 5",
+                    prevAyat: "وَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ",
+                    words: ["فِي", "جِيدِهَا", "حَبْلٌ", "مِنْ", "مَسَدٍ"],
+                    latin: "Fii jiidihaa hablum mim masad",
+                    meaning: "Di lehernya ada tali dari sabut yang dipintal."
+                },
+                {
+                    surah: "QS. An-Nasr • Ayat 1 → 2",
+                    prevAyat: "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ",
+                    words: ["وَرَأَيْتَ", "النَّاسَ", "يَدْخُلُونَ", "فِي دِينِ اللَّهِ", "أَفْوَاجًا"],
+                    latin: "Wa ra'aitan-naasa yadkhuluuna fii diinillaahi afwaajaa",
+                    meaning: "Dan engkau melihat manusia berbondong-bondong masuk agama Allah."
+                },
+                {
+                    surah: "QS. Al-Kafirun • Ayat 1 → 2",
+                    prevAyat: "قُلْ يَا أَيُّهَا الْكَافِرُونَ",
+                    words: ["لَا", "أَعْبُدُ", "مَا", "تَعْبُدُونَ"],
+                    latin: "Laa a'budu maa ta'buduun",
+                    meaning: "Aku tidak akan menyembah apa yang kamu sembah."
+                },
+                {
+                    surah: "QS. Al-Kafirun • Ayat 2 → 3",
+                    prevAyat: "لَا أَعْبُدُ مَا تَعْبُدُونَ",
+                    words: ["وَلَا", "أَنْتُمْ", "عَابِدُونَ", "مَا", "أَعْبُدُ"],
+                    latin: "Wa laa antum 'aabiduuna maa a'bud",
+                    meaning: "Dan kamu bukan penyembah apa yang aku sembah."
+                },
+                {
+                    surah: "QS. Al-Kafirun • Ayat 5 → 6",
+                    prevAyat: "وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ",
+                    words: ["لَكُمْ", "دِينُكُمْ", "وَلِيَ", "دِينِ"],
+                    latin: "Lakum diinukum wa liya diin",
+                    meaning: "Untukmu agamamu, dan untukku agamaku."
+                },
+                {
+                    surah: "QS. Al-Kautsar • Ayat 1 → 2",
+                    prevAyat: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ",
+                    words: ["فَصَلِّ", "لِرَبِّكَ", "وَانْحَرْ"],
+                    latin: "Fashalli lirabbika wanhar",
+                    meaning: "Maka laksanakanlah salat karena Tuhanmu, dan berkurbanlah."
+                },
+                {
+                    surah: "QS. Al-Kautsar • Ayat 2 → 3",
+                    prevAyat: "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
+                    words: ["إِنَّ", "شَانِئَكَ", "هُوَ", "الْأَبْتَرُ"],
+                    latin: "Inna syaani'aka huwal-abtar",
+                    meaning: "Sungguh, orang-orang yang membencimu dialah yang terputus."
+                },
+                {
+                    surah: "QS. Al-'Asr • Ayat 1 → 2",
+                    prevAyat: "وَالْعَصْرِ",
+                    words: ["إِنَّ", "الْإِنْسَانَ", "لَفِي", "خُسْرٍ"],
+                    latin: "Innal-insaana lafii khusr",
+                    meaning: "Sungguh, manusia berada dalam kerugian."
+                }
+            ],
+
+            // LEVEL SEDANG: Al-Ma'un, Quraisy, Al-Fil, Al-Humazah, At-Takatsur, Al-Qari'ah, Al-'Adiyat, Al-Qadr
+            medium: [
+                {
+                    surah: "QS. Al-Ma'un • Ayat 1 → 2",
+                    prevAyat: "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ",
+                    words: ["فَذَٰلِكَ", "الَّذِي", "يَدُعُّ", "الْيَتِيمَ"],
+                    latin: "Fadzaalikal-ladzii yadu''ul-yatiim",
+                    meaning: "Maka itulah orang yang menghardik anak yatim."
+                },
+                {
+                    surah: "QS. Al-Ma'un • Ayat 2 → 3",
+                    prevAyat: "فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ",
+                    words: ["وَلَا", "يَحُضُّ", "عَلَىٰ", "طَعَامِ", "الْمِسْكِينِ"],
+                    latin: "Wa laa yahudhdhu 'alaa tha'aamil-miskiin",
+                    meaning: "Dan tidak mendorong memberi makan orang miskin."
+                },
+                {
+                    surah: "QS. Al-Ma'un • Ayat 4 → 5",
+                    prevAyat: "فَوَيْلٌ لِلْمُصَلِّينَ",
+                    words: ["الَّذِينَ", "هُمْ", "عَنْ", "صَلَاتِهِمْ", "سَاهُونَ"],
+                    latin: "Alladziina hum 'an shalaatihim saahuun",
+                    meaning: "(Yaitu) orang-orang yang lalai terhadap salatnya."
+                },
+                {
+                    surah: "QS. Quraisy • Ayat 1 → 2",
+                    prevAyat: "لِإِيلَافِ قُرَيْشٍ",
+                    words: ["إِيلَافِهِمْ", "رِحْلَةَ", "الشِّتَاءِ", "وَالصَّيْفِ"],
+                    latin: "Iilaafihim rihlatasy-syitaa'i wash-shaif",
+                    meaning: "(Yaitu) kebiasaan mereka bepergian pada musim dingin dan musim panas."
+                },
+                {
+                    surah: "QS. Quraisy • Ayat 2 → 3",
+                    prevAyat: "إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ",
+                    words: ["فَلْيَعْبُدُوا", "رَبَّ", "هَٰذَا", "الْبَيْتِ"],
+                    latin: "Falya'buduu rabba haadzal-bait",
+                    meaning: "Maka hendaklah mereka menyembah Tuhan (pemilik) rumah ini (Ka'bah)."
+                },
+                {
+                    surah: "QS. Al-Fil • Ayat 1 → 2",
+                    prevAyat: "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ",
+                    words: ["أَلَمْ", "يَجْعَلْ", "كَيْدَهُمْ", "فِي", "تَضْلِيلٍ"],
+                    latin: "Alam yaj'al kaidahum fii tadhliil",
+                    meaning: "Bukankah Dia telah menjadikan tipu daya mereka itu sia-sia?"
+                },
+                {
+                    surah: "QS. Al-Fil • Ayat 2 → 3",
+                    prevAyat: "أَلَمْ يَجْعَلْ كَيْدَهُمْ فِي تَضْلِيلٍ",
+                    words: ["وَأَرْسَلَ", "عَلَيْهِمْ", "طَيْرًا", "أَبَابِيلَ"],
+                    latin: "Wa arsala 'alaihim thairan abaabiil",
+                    meaning: "Dan Dia mengirimkan kepada mereka burung yang berbondong-bondong."
+                },
+                {
+                    surah: "QS. Al-Fil • Ayat 3 → 4",
+                    prevAyat: "وَأَرْسَلَ عَلَيْهِمْ طَيْرًا أَبَابِيلَ",
+                    words: ["تَرْمِيهِمْ", "بِحِجَارَةٍ", "مِنْ", "سِجِّيلٍ"],
+                    latin: "Tarmiihim bihijaaratim min sijjiil",
+                    meaning: "Yang melempari mereka dengan batu dari tanah liat yang dibakar."
+                },
+                {
+                    surah: "QS. Al-Fil • Ayat 4 → 5",
+                    prevAyat: "تَرْمِيهِمْ بِحِجَارَةٍ مِنْ سِجِّيلٍ",
+                    words: ["فَجَعَلَهُمْ", "كَعَصْفٍ", "مَأْكُولٍ"],
+                    latin: "Faja'alahum ka'ashfim ma'kuul",
+                    meaning: "Sehingga mereka dijadikan-Nya seperti daun-daun yang dimakan (ulat)."
+                },
+                {
+                    surah: "QS. Al-Humazah • Ayat 1 → 2",
+                    prevAyat: "وَيْلٌ لِكُلِّ هُمَزَةٍ لُمَزَةٍ",
+                    words: ["الَّذِي", "جَمَعَ", "مَالًا", "وَعَدَّدَهُ"],
+                    latin: "Alladzii jama'a maalaw wa 'addadah",
+                    meaning: "Yang mengumpulkan harta dan menghitung-hitungnya."
+                },
+                {
+                    surah: "QS. Al-Humazah • Ayat 2 → 3",
+                    prevAyat: "الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ",
+                    words: ["يَحْسَبُ", "أَنَّ", "مَالَهُ", "أَخْلَدَهُ"],
+                    latin: "Yahsabu anna maalahuu akhladah",
+                    meaning: "Dia mengira bahwa hartanya itu dapat mengekalkannya."
+                },
+                {
+                    surah: "QS. Al-Humazah • Ayat 5 → 6",
+                    prevAyat: "وَمَا أَدْرَاكَ مَا الْحُطَمَةُ",
+                    words: ["نَارُ", "اللَّهِ", "الْمُوقَدَةُ"],
+                    latin: "Naarullaahil-muuqadah",
+                    meaning: "(Yaitu) api (azab) Allah yang dinyalakan."
+                },
+                {
+                    surah: "QS. At-Takatsur • Ayat 1 → 2",
+                    prevAyat: "أَلْهَاكُمُ التَّكَاثُرُ",
+                    words: ["حَتَّىٰ", "زُرْتُمُ", "الْمَقَابِرَ"],
+                    latin: "Hattaa zurtumul-maqaabir",
+                    meaning: "Sampai kamu masuk ke dalam kubur."
+                },
+                {
+                    surah: "QS. At-Takatsur • Ayat 2 → 3",
+                    prevAyat: "حَتَّىٰ زُرْتُمُ الْمَقَابِرَ",
+                    words: ["كَلَّا", "سَوْفَ", "تَعْلَمُونَ"],
+                    latin: "Kallaa saufa ta'lamuun",
+                    meaning: "Sekali-kali tidak! Kelak kamu akan mengetahui."
+                },
+                {
+                    surah: "QS. At-Takatsur • Ayat 6 → 7",
+                    prevAyat: "لَتَرَوُنَّ الْجَحِيمَ",
+                    words: ["ثُمَّ", "لَتَرَوُنَّهَا", "عَيْنَ", "الْيَقِينِ"],
+                    latin: "Tsumma latarawunnahaa 'ainal-yaqiin",
+                    meaning: "Kemudian kamu benar-benar akan melihatnya dengan mata kepala sendiri."
+                },
+                {
+                    surah: "QS. Al-Qari'ah • Ayat 3 → 4",
+                    prevAyat: "وَمَا أَدْرَاكَ مَا الْقَارِعَةُ",
+                    words: ["يَوْمَ", "يَكُونُ", "النَّاسُ", "كَالْفَرَاشِ", "الْمَبْثُوثِ"],
+                    latin: "Yauma yakuunun-naasu kal-faraasyil-mabtsuuts",
+                    meaning: "Pada hari itu manusia seperti laron yang beterbangan."
+                },
+                {
+                    surah: "QS. Al-Qari'ah • Ayat 4 → 5",
+                    prevAyat: "يَوْمَ يَكُونُ النَّاسُ كَالْفَرَاشِ الْمَبْثُوثِ",
+                    words: ["وَتَكُونُ", "الْجِبَالُ", "كَالْعِهْنِ", "الْمَنْفُوشِ"],
+                    latin: "Wa takuunul-jibaalu kal-'ihnil-manfuusy",
+                    meaning: "Dan gunung-gunung seperti bulu yang dihambur-hamburkan."
+                },
+                {
+                    surah: "QS. Al-'Adiyat • Ayat 5 → 6",
+                    prevAyat: "فَوَسَطْنَ بِهِ جَمْعًا",
+                    words: ["إِنَّ", "الْإِنْسَانَ", "لِرَبِّهِ", "لَكَنُودٌ"],
+                    latin: "Innal-insaana lirabbihii lakanuud",
+                    meaning: "Sungguh, manusia itu sangat ingkar kepada Tuhannya."
+                },
+                {
+                    surah: "QS. Al-'Adiyat • Ayat 6 → 7",
+                    prevAyat: "إِنَّ الْإِنْسَانَ لِرَبِّهِ لَكَنُودٌ",
+                    words: ["وَإِنَّهُ", "عَلَىٰ", "ذَٰلِكَ", "لَشَهِيدٌ"],
+                    latin: "Wa innahuu 'alaa dzaalika lasyahiid",
+                    meaning: "Dan sesungguhnya dia menyaksikan (mengakui) keingkarannya."
+                },
+                {
+                    surah: "QS. Al-Qadr • Ayat 2 → 3",
+                    prevAyat: "وَمَا أَدْرَاكَ مَا لَيْلَةُ الْقَدْرِ",
+                    words: ["لَيْلَةُ", "الْقَدْرِ", "خَيْرٌ", "مِنْ", "أَلْفِ", "شَهْرٍ"],
+                    latin: "Lailatul-qadri khairum min alfi syahr",
+                    meaning: "Malam kemuliaan itu lebih baik daripada seribu bulan."
+                }
+            ],
+
+            // LEVEL SULIT: Az-Zalzalah, Al-Bayyinah, Al-'Alaq, At-Tin, Al-Insyirah, Ad-Dhuha
+            hard: [
+                {
+                    surah: "QS. Az-Zalzalah • Ayat 1 → 2",
+                    prevAyat: "إِذَا زُلْزِلَتِ الْأَرْضُ زِلْزَالَهَا",
+                    words: ["وَأَخْرَجَتِ", "الْأَرْضُ", "أَثْقَالَهَا"],
+                    latin: "Wa akhrajatil-ardhu atsqaalahaa",
+                    meaning: "Dan bumi telah mengeluarkan beban-beban berat (yang dikandung)nya."
+                },
+                {
+                    surah: "QS. Az-Zalzalah • Ayat 6 → 7",
+                    prevAyat: "يَوْمَئِذٍ يَصْدُرُ النَّاسُ أَشْتَاتًا لِيُرَوْا أَعْمَالَهُمْ",
+                    words: ["فَمَنْ", "يَعْمَلْ", "مِثْقَالَ", "ذَرَّةٍ", "خَيْرًا", "يَرَهُ"],
+                    latin: "Famay ya'mal mitsqaala dzarratin khairay yarah",
+                    meaning: "Barangsiapa mengerjakan kebaikan seberat zarrah, niscaya dia akan melihatnya."
+                },
+                {
+                    surah: "QS. Az-Zalzalah • Ayat 7 → 8",
+                    prevAyat: "فَمَنْ يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُ",
+                    words: ["وَمَنْ", "يَعْمَلْ", "مِثْقَالَ", "ذَرَّةٍ", "شَرًّا", "يَرَهُ"],
+                    latin: "Wa may ya'mal mitsqaala dzarratin syarray yarah",
+                    meaning: "Dan barangsiapa mengerjakan kejahatan seberat zarrah, niscaya dia akan melihatnya."
+                },
+                {
+                    surah: "QS. Al-Bayyinah • Ayat 1 → 2",
+                    prevAyat: "لَمْ يَكُنِ الَّذِينَ كَفَرُوا مِنْ أَهْلِ الْكِتَابِ وَالْمُشْرِكِينَ مُنْفَكِّينَ حَتَّىٰ تَأْتِيَهُمُ الْبَيِّنَةُ",
+                    words: ["رَسُولٌ", "مِنَ", "اللَّهِ", "يَتْلُو", "صُحُفًا", "مُطَهَّرَةً"],
+                    latin: "Rasuulum minallaahi yatluu shuhufam muthahharah",
+                    meaning: "(Yaitu) seorang Rasul dari Allah yang membacakan lembaran-lembaran yang suci."
+                },
+                {
+                    surah: "QS. Al-Bayyinah • Ayat 2 → 3",
+                    prevAyat: "رَسُولٌ مِنَ اللَّهِ يَتْلُو صُحُفًا مُطَهَّرَةً",
+                    words: ["فِيهَا", "كُتُبٌ", "قَيِّمَةٌ"],
+                    latin: "Fiihaa kutubun qayyimah",
+                    meaning: "Di dalamnya terdapat (isi) kitab-kitab yang lurus (benar)."
+                },
+                {
+                    surah: "QS. Al-Bayyinah • Ayat 6 → 7",
+                    prevAyat: "أُولَٰئِكَ هُمْ شَرُّ الْبَرِيَّةِ",
+                    words: ["إِنَّ الَّذِينَ", "آمَنُوا", "وَعَمِلُوا", "الصَّالِحَاتِ", "أُولَٰئِكَ هُمْ", "خَيْرُ الْبَرِيَّةِ"],
+                    latin: "Innal-ladziina aamanuu wa 'amilush-shaalihaati ulaa'ika hum khairul-bariyyah",
+                    meaning: "Sungguh, orang-orang yang beriman dan mengerjakan kebajikan, mereka itu sebaik-baik makhluk."
+                },
+                {
+                    surah: "QS. Al-'Alaq • Ayat 1 → 2",
+                    prevAyat: "اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ",
+                    words: ["خَلَقَ", "الْإِنْسَانَ", "مِنْ", "عَلَقٍ"],
+                    latin: "Khalaqal-insaana min 'alaq",
+                    meaning: "Dia telah menciptakan manusia dari segumpal darah."
+                },
+                {
+                    surah: "QS. Al-'Alaq • Ayat 2 → 3",
+                    prevAyat: "خَلَقَ الْإِنْسَانَ مِنْ عَلَقٍ",
+                    words: ["اقْرَأْ", "وَرَبُّكَ", "الْأَكْرَمُ"],
+                    latin: "Iqra' wa rabbukal-akram",
+                    meaning: "Bacalah, dan Tuhanmulah Yang Mahamulia."
+                },
+                {
+                    surah: "QS. Al-'Alaq • Ayat 3 → 4",
+                    prevAyat: "اقْرَأْ وَرَبُّكَ الْأَكْرَمُ",
+                    words: ["الَّذِي", "عَلَّمَ", "بِالْقَلَمِ"],
+                    latin: "Alladzii 'allama bil-qalam",
+                    meaning: "Yang mengajar (manusia) dengan pena."
+                },
+                {
+                    surah: "QS. Al-'Alaq • Ayat 4 → 5",
+                    prevAyat: "الَّذِي عَلَّمَ بِالْقَلَمِ",
+                    words: ["عَلَّمَ", "الْإِنْسَانَ", "مَا", "لَمْ", "يَعْلَمْ"],
+                    latin: "'Allamal-insaana maa lam ya'lam",
+                    meaning: "Dia mengajarkan manusia apa yang tidak diketahuinya."
+                },
+                {
+                    surah: "QS. At-Tin • Ayat 3 → 4",
+                    prevAyat: "وَهَٰذَا الْبَلَدِ الْأَمِينِ",
+                    words: ["لَقَدْ", "خَلَقْنَا", "الْإِنْسَانَ", "فِي", "أَحْسَنِ", "تَقْوِيمٍ"],
+                    latin: "Laqad khalaqnal-insaana fii ahsani taqwiim",
+                    meaning: "Sungguh, Kami telah menciptakan manusia dalam bentuk yang sebaik-baiknya."
+                },
+                {
+                    surah: "QS. At-Tin • Ayat 4 → 5",
+                    prevAyat: "لَقَدْ خَلَقْنَا الْإِنْسَانَ فِي أَحْسَنِ تَقْوِيمٍ",
+                    words: ["ثُمَّ", "رَدَدْنَاهُ", "أَسْفَلَ", "سَافِلِينَ"],
+                    latin: "Tsumma radadnaahu asfala saafiliin",
+                    meaning: "Kemudian Kami kembalikan dia ke tempat yang serendah-rendahnya."
+                },
+                {
+                    surah: "QS. At-Tin • Ayat 7 → 8",
+                    prevAyat: "فَمَا يُكَذِّبُكَ بَعْدُ بِالدِّينِ",
+                    words: ["أَلَيْسَ", "اللَّهُ", "بِأَحْكَمِ", "الْحَاكِمِينَ"],
+                    latin: "Alaisallaahu bi'ahkamil-haakimiin",
+                    meaning: "Bukankah Allah hakim yang paling adil?"
+                },
+                {
+                    surah: "QS. Al-Insyirah • Ayat 1 → 2",
+                    prevAyat: "أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ",
+                    words: ["وَوَضَعْنَا", "عَنْكَ", "وِزْرَكَ"],
+                    latin: "Wa wadha'naa 'anka wizrak",
+                    meaning: "Dan Kami pun telah menurunkan bebanmu darimu."
+                },
+                {
+                    surah: "QS. Al-Insyirah • Ayat 4 → 5",
+                    prevAyat: "وَرَفَعْنَا لَكَ ذِكْرَكَ",
+                    words: ["فَإِنَّ", "مَعَ", "الْعُسْرِ", "يُسْرًا"],
+                    latin: "Fa inna ma'al-'usri yusraa",
+                    meaning: "Maka sesungguhnya beserta kesulitan ada kemudahan."
+                },
+                {
+                    surah: "QS. Al-Insyirah • Ayat 6 → 7",
+                    prevAyat: "إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+                    words: ["فَإِذَا", "فَرَغْتَ", "فَانْصَبْ"],
+                    latin: "Fa idzaa faraghta fanshab",
+                    meaning: "Maka apabila engkau telah selesai (dari sesuatu urusan), tetaplah bekerja keras."
+                },
+                {
+                    surah: "QS. Ad-Dhuha • Ayat 1 → 2",
+                    prevAyat: "وَالضُّحَىٰ",
+                    words: ["وَاللَّيْلِ", "إِذَا", "سَجَىٰ"],
+                    latin: "Wal-laili idzaa sajaa",
+                    meaning: "Dan demi malam apabila telah sunyi."
+                },
+                {
+                    surah: "QS. Ad-Dhuha • Ayat 2 → 3",
+                    prevAyat: "وَاللَّيْلِ إِذَا سَجَىٰ",
+                    words: ["مَا", "وَدَّعَكَ", "رَبُّكَ", "وَمَا", "قَلَىٰ"],
+                    latin: "Maa wadda'aka rabbuka wa maa qalaa",
+                    meaning: "Tuhanmu tidak meninggalkan engkau dan tidak (pula) membencimu."
+                },
+                {
+                    surah: "QS. Ad-Dhuha • Ayat 3 → 4",
+                    prevAyat: "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ",
+                    words: ["وَلَلْآخِرَةُ", "خَيْرٌ", "لَكَ", "مِنَ", "الْأُولَىٰ"],
+                    latin: "Wa lal-aakhiratu khairul laka minal-uulaa",
+                    meaning: "Dan sungguh, yang kemudian itu lebih baik bagimu daripada yang permulaan."
+                },
+                {
+                    surah: "QS. Ad-Dhuha • Ayat 10 → 11",
+                    prevAyat: "وَأَمَّا السَّائِلَ فَلَا تَنْهَرْ",
+                    words: ["وَأَمَّا", "بِنِعْمَةِ", "رَبِّكَ", "فَحَدِّثْ"],
+                    latin: "Wa ammaa bini'mati rabbika fahaddits",
+                    meaning: "Dan terhadap nikmat Tuhanmu hendaklah engkau nyatakan (dengan bersyukur)."
+                }
+            ]
+        };
+
+        const LEVEL_META = {
+            easy: { badge: "Mudah", sub: "QS. An-Nas – Al-'Asr", baseScore: 100 },
+            medium: { badge: "Sedang", sub: "QS. Al-Ma'un – Al-Qadr", baseScore: 125 },
+            hard: { badge: "Sulit", sub: "QS. Az-Zalzalah – Ad-Dhuha", baseScore: 150 }
+        };
+
+        /* -------------------------------------------------------------------
+           2. WEB AUDIO SYNTHESIZER & ARABIC SPEECH SYNTHESIS
+           ------------------------------------------------------------------- */
+        let audioCtx = null;
+        let isMusicOn = true;
+        let isSfxOn = true;
+        let bgmTimer = null;
+        let bgmIndex = 0;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function startStadiumMusic() {
+            stopStadiumMusic();
+            if (!isMusicOn) return;
+            const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00];
+            bgmIndex = 0;
+            bgmTimer = setInterval(() => {
+                if (!isMusicOn || game.paused) return;
+                try {
+                    const ctx = getAudioContext();
+                    if (!ctx) return;
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(notes[bgmIndex % notes.length], now);
+                    gain.gain.setValueAtTime(0.018, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    bgmIndex++;
+                } catch (err) {}
+            }, 360);
+        }
+
+        function stopStadiumMusic() {
+            if (bgmTimer) {
+                clearInterval(bgmTimer);
+                bgmTimer = null;
+            }
+        }
+
+        function playSound(effect) {
+            if (!isSfxOn) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                if (effect === "tap") {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(540, now);
+                    osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.075);
+                } else if (effect === "undo") {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(260, now + 0.07);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.085);
+                } else if (effect === "kick") {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } else if (effect === "goal") {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        gain.gain.setValueAtTime(0.18, now + idx * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.37);
+                    });
+                } else if (effect === "save") {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(195, now);
+                    osc.frequency.linearRampToValueAtTime(120, now + 0.26);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+            } catch (err) {}
+        }
+
+        // Membacakan ayat soal (ayat sebelumnya) dalam bahasa Arab
+        function speakPrevAyat() {
+            const currentQ = game.questionList[game.qIndex];
+            if (!("speechSynthesis" in window) || !currentQ) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(currentQ.prevAyat);
+                utter.lang = "ar-SA";
+                utter.rate = 0.82;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function toggleMusicState() {
+            isMusicOn = !isMusicOn;
+            const btn = document.getElementById("btnMusicToggle");
+            const icon = document.getElementById("iconMusicToggle");
+            const txt = document.getElementById("textMusicToggle");
+            const mIcon = document.getElementById("menuMusicIcon");
+            const mTxt = document.getElementById("menuMusicText");
+
+            if (isMusicOn) {
+                btn.className = "px-2.5 py-1 rounded-lg bg-[#0d3326] border border-emerald-500/50 text-[#34d399] font-bold text-[11px] flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-high text-[10px]";
+                txt.textContent = "Musik ON";
+                mIcon.className = "fa-solid fa-volume-high text-emerald-400";
+                mTxt.textContent = "Musik ON";
+                startStadiumMusic();
+            } else {
+                btn.className = "px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700 text-slate-400 font-bold text-[11px] flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-xmark text-[10px]";
+                txt.textContent = "Musik OFF";
+                mIcon.className = "fa-solid fa-volume-xmark text-slate-400";
+                mTxt.textContent = "Musik OFF";
+                stopStadiumMusic();
+            }
+        }
+
+        function toggleSfxState() {
+            isSfxOn = !isSfxOn;
+            const btn = document.getElementById("btnSfxToggle");
+            const icon = document.getElementById("iconSfxToggle");
+            const txt = document.getElementById("textSfxToggle");
+            const mIcon = document.getElementById("menuSfxIcon");
+            const mTxt = document.getElementById("menuSfxText");
+
+            if (isSfxOn) {
+                btn.className = "px-2.5 py-1 rounded-lg bg-[#132a4a] border border-sky-500/50 text-[#60a5fa] font-bold text-[11px] flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-high text-[10px]";
+                txt.textContent = "SFX On";
+                mIcon.className = "fa-solid fa-bolt text-sky-400";
+                mTxt.textContent = "SFX ON";
+                playSound("tap");
+            } else {
+                btn.className = "px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700 text-slate-400 font-bold text-[11px] flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-xmark text-[10px]";
+                txt.textContent = "SFX Off";
+                mIcon.className = "fa-solid fa-volume-xmark text-slate-400";
+                mTxt.textContent = "SFX OFF";
+            }
+        }
+
+        function toggleFullscreenView() {
+            const icon = document.getElementById("iconFullscreenToggle");
+            const txt = document.getElementById("textFullscreenToggle");
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                if (icon) icon.className = "fa-solid fa-compress text-[10px]";
+                if (txt) txt.textContent = "Kecilkan";
+            } else {
+                document.exitFullscreen().catch(() => {});
+                if (icon) icon.className = "fa-solid fa-expand text-[10px]";
+                if (txt) txt.textContent = "Layar Penuh";
+            }
+        }
+
+        /* -------------------------------------------------------------------
+           3. THREE.JS 3D WORLD, STADIUM, GOALKEEPER & BALL
+           ------------------------------------------------------------------- */
+        let scene, camera, renderer, clock;
+        let hemiLight, dirLight, ambientLight;
+        let goalkeeperGroup, keeperBodyGroup, keeperLeftArm, keeperRightArm, keeperLeftLeg, keeperRightLeg;
+        let leftGloveRing, rightGloveRing;
+        let soccerBallMesh, ballShadowMesh, goalNetMesh;
+        let confettiParticles = [];
+        let floodlightBulbs = [];
+
+        let cameraState = "menu";
+        let playCameraPreset = 0;
+        const PLAY_CAM_PRESETS = [
+            { pos: new THREE.Vector3(0, 3.35, 14.5), look: new THREE.Vector3(0, 1.45, -8.5), name: "Kamera 1" },
+            { pos: new THREE.Vector3(0, 2.25, 12.6), look: new THREE.Vector3(0, 1.85, -10.0), name: "Kamera Dekat" },
+            { pos: new THREE.Vector3(0, 5.8, 17.5), look: new THREE.Vector3(0, 1.2, -9.0), name: "Kamera Stadion" }
+        ];
+        let currentCamPos = new THREE.Vector3(-13.5, 3.2, 19.5);
+        let currentCamLook = new THREE.Vector3(2.0, 2.6, -9.0);
+
+        let pointerLookOffsetX = 0;
+        let pointerLookOffsetY = 0;
+        let isDraggingScene = false;
+        let prevPointerX = 0;
+        let prevPointerY = 0;
+
+        const anim3D = {
+            ballFlying: false,
+            flightStartTime: 0,
+            flightDuration: 0.54,
+            startPos: new THREE.Vector3(0, 0.48, 7.6),
+            controlPos: new THREE.Vector3(0, 3.2, 0),
+            endPos: new THREE.Vector3(0, 2.0, -9.8),
+            reboundPos: new THREE.Vector3(0, 0.48, 2.0),
+            isGoalShot: true,
+            inRebound: false,
+            reboundStartTime: 0,
+
+            keeperAction: "idle",
+            keeperActionTime: 0,
+            netRippleTime: -1
+        };
+
+        function createStripedGrassTexture() {
+            const canvas = document.createElement("canvas");
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext("2d");
+            const stripes = 16;
+            const stripeW = canvas.width / stripes;
+            for (let i = 0; i < stripes; i++) {
+                ctx.fillStyle = i % 2 === 0 ? "#138d18" : "#189e1e";
+                ctx.fillRect(i * stripeW, 0, stripeW, canvas.height);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(2, 2);
+            return tex;
+        }
+
+        function createSoccerBallTexture() {
+            const canvas = document.createElement("canvas");
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 4;
+            const spots = [
+                [80, 64], [210, 64], [340, 64], [460, 64],
+                [40, 140], [150, 140], [280, 140], [400, 140],
+                [100, 210], [230, 210], [355, 210], [475, 210]
+            ];
+            spots.forEach(([x, y]) => {
+                ctx.fillStyle = "#1e293b";
+                ctx.beginPath();
+                const r = 24;
+                for (let i = 0; i < 5; i++) {
+                    const ang = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                    const px = x + Math.cos(ang) * r;
+                    const py = y + Math.sin(ang) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createJerseyNumberTexture() {
+            const canvas = document.createElement("canvas");
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.fillStyle = "#111827";
+            ctx.beginPath();
+            ctx.moveTo(88, 0);
+            ctx.lineTo(168, 0);
+            ctx.lineTo(128, 46);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(217, 119, 6, 0.55)";
+            ctx.beginPath();
+            ctx.arc(128, 122, 46, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#111827";
+            ctx.font = "900 72px 'Plus Jakarta Sans', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("1", 128, 126);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function initThreeWorld() {
+            const container = document.getElementById("webglCanvasContainer");
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xd98a6c);
+            scene.fog = new THREE.FogExp2(0xd98a6c, 0.011);
+
+            camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 220);
+            camera.position.copy(currentCamPos);
+            camera.lookAt(currentCamLook);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            clock = new THREE.Clock();
+
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            hemiLight = new THREE.HemisphereLight(0xffe4b5, 0x14532d, 0.65);
+            hemiLight.position.set(0, 40, 0);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffd28e, 1.15);
+            dirLight.position.set(-22, 28, 18);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 85;
+            const d = 24;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            buildPitchAndLines();
+            build3DGoalpost();
+            build3DGoalkeeper();
+            build3DSoccerBall();
+            buildAlbaMediterraneanScenery();
+            buildStadiumFloodlights();
+
+            applyEnvironmentTheme(game.envTheme);
+
+            const dom = renderer.domElement;
+            dom.addEventListener("mousedown", e => {
+                isDraggingScene = true;
+                prevPointerX = e.clientX;
+                prevPointerY = e.clientY;
+            });
+            window.addEventListener("mouseup", () => { isDraggingScene = false; });
+            window.addEventListener("mousemove", e => {
+                if (!isDraggingScene) return;
+                const dx = (e.clientX - prevPointerX) * 0.004;
+                const dy = (e.clientY - prevPointerY) * 0.003;
+                pointerLookOffsetX = Math.max(-2.5, Math.min(2.5, pointerLookOffsetX - dx * 4));
+                pointerLookOffsetY = Math.max(-1.0, Math.min(1.5, pointerLookOffsetY + dy * 4));
+                prevPointerX = e.clientX;
+                prevPointerY = e.clientY;
+            });
+
+            dom.addEventListener("touchstart", e => {
+                if (e.touches.length === 1) {
+                    isDraggingScene = true;
+                    prevPointerX = e.touches[0].clientX;
+                    prevPointerY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            window.addEventListener("touchend", () => { isDraggingScene = false; });
+            window.addEventListener("touchmove", e => {
+                if (!isDraggingScene || e.touches.length !== 1) return;
+                const dx = (e.touches[0].clientX - prevPointerX) * 0.004;
+                const dy = (e.touches[0].clientY - prevPointerY) * 0.003;
+                pointerLookOffsetX = Math.max(-2.5, Math.min(2.5, pointerLookOffsetX - dx * 4));
+                pointerLookOffsetY = Math.max(-1.0, Math.min(1.5, pointerLookOffsetY + dy * 4));
+                prevPointerX = e.touches[0].clientX;
+                prevPointerY = e.touches[0].clientY;
+            }, { passive: true });
+
+            window.addEventListener("resize", onWindowResize);
+        }
+
+        function buildPitchAndLines() {
+            const grassTex = createStripedGrassTexture();
+            const pitchGeo = new THREE.PlaneGeometry(58, 52);
+            const pitchMat = new THREE.MeshLambertMaterial({ map: grassTex });
+            const pitchMesh = new THREE.Mesh(pitchGeo, pitchMat);
+            pitchMesh.rotation.x = -Math.PI / 2;
+            pitchMesh.receiveShadow = true;
+            scene.add(pitchMesh);
+
+            const outerGeo = new THREE.PlaneGeometry(220, 220);
+            const outerMat = new THREE.MeshLambertMaterial({ color: 0x116b16 });
+            const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+            outerMesh.rotation.x = -Math.PI / 2;
+            outerMesh.position.y = -0.02;
+            scene.add(outerMesh);
+
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+            function addFieldLine(w, h, x, z) {
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+                m.rotation.x = -Math.PI / 2;
+                m.position.set(x, 0.015, z);
+                scene.add(m);
+            }
+
+            addFieldLine(36, 0.18, 0, -10);
+            addFieldLine(22, 0.16, 0, 1);
+            addFieldLine(0.16, 11, -11, -4.5);
+            addFieldLine(0.16, 11, 11, -4.5);
+
+            addFieldLine(11.5, 0.15, 0, -5.8);
+            addFieldLine(0.15, 4.2, -5.75, -7.9);
+            addFieldLine(0.15, 4.2, 5.75, -7.9);
+
+            const spotMesh = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), lineMat);
+            spotMesh.rotation.x = -Math.PI / 2;
+            spotMesh.position.set(0, 0.018, -2.2);
+            scene.add(spotMesh);
+
+            const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.25, 32), lineMat);
+            ringMesh.rotation.x = -Math.PI / 2;
+            ringMesh.position.set(0, 0.017, -2.2);
+            scene.add(ringMesh);
+
+            const arcMesh = new THREE.Mesh(new THREE.RingGeometry(3.8, 3.95, 32, 1, -Math.PI * 0.25, Math.PI * 0.5), lineMat);
+            arcMesh.rotation.x = -Math.PI / 2;
+            arcMesh.position.set(0, 0.016, -1.6);
+            scene.add(arcMesh);
+
+            addFieldLine(36, 0.16, 0, 7.6);
+            const ballCircle = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.74, 40), lineMat);
+            ballCircle.rotation.x = -Math.PI / 2;
+            ballCircle.position.set(0, 0.016, 7.6);
+            scene.add(ballCircle);
+        }
+
+        function build3DGoalpost() {
+            const goalGroup = new THREE.Group();
+            goalGroup.position.set(0, 0, -10);
+
+            const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.1 });
+            const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+
+            const postGeo = new THREE.CylinderGeometry(0.11, 0.11, 3.2, 16);
+            const leftPost = new THREE.Mesh(postGeo, postMat);
+            leftPost.position.set(-4.6, 1.6, 0);
+            leftPost.castShadow = true;
+            goalGroup.add(leftPost);
+
+            const rightPost = new THREE.Mesh(postGeo, postMat);
+            rightPost.position.set(4.6, 1.6, 0);
+            rightPost.castShadow = true;
+            goalGroup.add(rightPost);
+
+            const barGeo = new THREE.CylinderGeometry(0.11, 0.11, 9.4, 16);
+            const crossbar = new THREE.Mesh(barGeo, postMat);
+            crossbar.rotation.z = Math.PI / 2;
+            crossbar.position.set(0, 3.2, 0);
+            crossbar.castShadow = true;
+            goalGroup.add(crossbar);
+
+            const bracketGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.7, 8);
+            const leftBracket = new THREE.Mesh(bracketGeo, yellowMat);
+            leftBracket.rotation.z = -Math.PI / 4;
+            leftBracket.position.set(-4.3, 2.9, 0);
+            goalGroup.add(leftBracket);
+
+            const rightBracket = new THREE.Mesh(bracketGeo, yellowMat);
+            rightBracket.rotation.z = Math.PI / 4;
+            rightBracket.position.set(4.3, 2.9, 0);
+            goalGroup.add(rightBracket);
+
+            const netGeo = new THREE.BoxGeometry(9.1, 3.15, 1.9, 18, 8, 6);
+            const netMat = new THREE.MeshBasicMaterial({
+                color: 0xe2e8f0,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.42
+            });
+            goalNetMesh = new THREE.Mesh(netGeo, netMat);
+            goalNetMesh.position.set(0, 1.58, -0.95);
+            goalGroup.add(goalNetMesh);
+
+            scene.add(goalGroup);
+        }
+
+        function build3DGoalkeeper() {
+            goalkeeperGroup = new THREE.Group();
+            goalkeeperGroup.position.set(0, 0, -9.2);
+
+            keeperBodyGroup = new THREE.Group();
+            goalkeeperGroup.add(keeperBodyGroup);
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+            const hairMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+            const darkMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+            const jerseyMat = new THREE.MeshLambertMaterial({ map: createJerseyNumberTexture() });
+            const yellowMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.46), [
+                yellowMat, yellowMat, yellowMat, yellowMat, jerseyMat, yellowMat
+            ]);
+            torso.position.y = 1.48;
+            torso.castShadow = true;
+            keeperBodyGroup.add(torso);
+
+            const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.42, 0.48), darkMat);
+            shorts.position.y = 0.82;
+            shorts.castShadow = true;
+            keeperBodyGroup.add(shorts);
+
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 2.34, 0);
+
+            const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 20), skinMat);
+            headMesh.castShadow = true;
+            headGroup.add(headMesh);
+
+            const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+            hairMesh.position.y = 0.04;
+            headGroup.add(hairMesh);
+
+            const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.352, 0.352, 0.09, 20), darkMat);
+            headband.position.y = 0.1;
+            headGroup.add(headband);
+
+            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), eyeWhiteMat);
+            leftEye.position.set(-0.12, 0.02, 0.3);
+            const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), darkMat);
+            leftPupil.position.set(-0.12, 0.02, 0.35);
+            headGroup.add(leftEye, leftPupil);
+
+            const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), eyeWhiteMat);
+            rightEye.position.set(0.12, 0.02, 0.3);
+            const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), darkMat);
+            rightPupil.position.set(0.12, 0.02, 0.35);
+            headGroup.add(rightEye, rightPupil);
+
+            keeperBodyGroup.add(headGroup);
+
+            function createKeeperArm(isLeft) {
+                const armGroup = new THREE.Group();
+                const dir = isLeft ? -1 : 1;
+                armGroup.position.set(dir * 0.56, 1.85, 0);
+
+                const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.78, 12), yellowMat);
+                armMesh.position.set(dir * 0.25, -0.25, 0);
+                armMesh.rotation.z = dir * 0.78;
+                armMesh.castShadow = true;
+                armGroup.add(armMesh);
+
+                const targetGroup = new THREE.Group();
+                targetGroup.position.set(dir * 0.58, -0.48, 0.12);
+
+                const whiteDisc = new THREE.Mesh(
+                    new THREE.CircleGeometry(0.28, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+                );
+                const outerBlueRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.21, 0.29, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x0284c7, side: THREE.DoubleSide })
+                );
+                outerBlueRing.position.z = 0.01;
+                const innerBlueDot = new THREE.Mesh(
+                    new THREE.CircleGeometry(0.11, 20),
+                    new THREE.MeshBasicMaterial({ color: 0x0284c7, side: THREE.DoubleSide })
+                );
+                innerBlueDot.position.z = 0.015;
+
+                targetGroup.add(whiteDisc, outerBlueRing, innerBlueDot);
+                armGroup.add(targetGroup);
+
+                if (isLeft) leftGloveRing = targetGroup;
+                else rightGloveRing = targetGroup;
+
+                return armGroup;
+            }
+
+            keeperLeftArm = createKeeperArm(true);
+            keeperRightArm = createKeeperArm(false);
+            keeperBodyGroup.add(keeperLeftArm, keeperRightArm);
+
+            function createKeeperLeg(isLeft) {
+                const legGroup = new THREE.Group();
+                const dir = isLeft ? -1 : 1;
+                legGroup.position.set(dir * 0.26, 0.65, 0);
+
+                const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.65, 12), yellowMat);
+                legMesh.position.y = -0.3;
+                legMesh.castShadow = true;
+                legGroup.add(legMesh);
+
+                const shoeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.36), darkMat);
+                shoeMesh.position.set(0, -0.6, 0.06);
+                legGroup.add(shoeMesh);
+                return legGroup;
+            }
+
+            keeperLeftLeg = createKeeperLeg(true);
+            keeperRightLeg = createKeeperLeg(false);
+            keeperBodyGroup.add(keeperLeftLeg, keeperRightLeg);
+
+            scene.add(goalkeeperGroup);
+        }
+
+        function build3DSoccerBall() {
+            const ballGeo = new THREE.SphereGeometry(0.46, 28, 28);
+            const ballMat = new THREE.MeshStandardMaterial({
+                map: createSoccerBallTexture(),
+                roughness: 0.35,
+                metalness: 0.05
+            });
+            soccerBallMesh = new THREE.Mesh(ballGeo, ballMat);
+            soccerBallMesh.position.set(0, 0.46, 7.6);
+            soccerBallMesh.castShadow = true;
+            scene.add(soccerBallMesh);
+
+            const shadowGeo = new THREE.CircleGeometry(0.5, 24);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.38
+            });
+            ballShadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+            ballShadowMesh.rotation.x = -Math.PI / 2;
+            ballShadowMesh.position.set(0, 0.02, 7.6);
+            scene.add(ballShadowMesh);
+        }
+
+        function buildAlbaMediterraneanScenery() {
+            const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4a3228 });
+            const canopyMat1 = new THREE.MeshLambertMaterial({ color: 0x3a5a40 });
+            const canopyMat2 = new THREE.MeshLambertMaterial({ color: 0x4f772d });
+
+            function createPineTree(x, z, scale = 1) {
+                const tree = new THREE.Group();
+                tree.position.set(x, 0, z);
+                tree.scale.set(scale, scale, scale);
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 4.2, 7), trunkMat);
+                trunk.position.y = 2.1;
+                trunk.rotation.z = -0.05;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const puffs = [
+                    [0, 4.4, 0, 1.85],
+                    [-1.1, 4.0, 0.5, 1.35],
+                    [1.1, 4.1, -0.4, 1.4],
+                    [0.3, 5.1, 0.3, 1.3]
+                ];
+                puffs.forEach(([px, py, pz, r], idx) => {
+                    const puff = new THREE.Mesh(
+                        new THREE.DodecahedronGeometry(r, 1),
+                        idx % 2 === 0 ? canopyMat1 : canopyMat2
+                    );
+                    puff.position.set(px, py, pz);
+                    puff.scale.y = 0.62;
+                    puff.castShadow = true;
+                    tree.add(puff);
+                });
+
+                scene.add(tree);
+            }
+
+            createPineTree(-10.5, 14.2, 1.15);
+            createPineTree(-15.5, 11.0, 0.95);
+            createPineTree(-16, -15, 1.2);
+            createPineTree(-11, -17, 1.0);
+            createPineTree(12, -16, 1.15);
+            createPineTree(17, -14, 0.95);
+            createPineTree(15, 8, 1.0);
+
+            const cliffMat = new THREE.MeshLambertMaterial({ color: 0xc97b53 });
+            const cliffMesh = new THREE.Mesh(new THREE.ConeGeometry(7, 15, 6), cliffMat);
+            cliffMesh.position.set(-22, 6, 12);
+            cliffMesh.rotation.y = 0.5;
+            scene.add(cliffMesh);
+
+            const buildingSpecs = [
+                { x: -16, z: -24, w: 6, h: 14, d: 5, c: 0x2b5868 },
+                { x: -8, z: -26, w: 7, h: 9, d: 5, c: 0xd49a56 },
+                { x: 9, z: -25, w: 6.5, h: 11, d: 5, c: 0xe2c799 },
+                { x: 17, z: -23, w: 5.5, h: 13, d: 5, c: 0x3b6978 }
+            ];
+            buildingSpecs.forEach(b => {
+                const bGroup = new THREE.Group();
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(b.w, b.h, b.d),
+                    new THREE.MeshLambertMaterial({ color: b.c })
+                );
+                body.position.y = b.h / 2;
+                bGroup.add(body);
+
+                const balMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+                for (let y = 2.2; y < b.h - 1; y += 2.2) {
+                    const bal = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.3, 0.28, b.d + 0.3), balMat);
+                    bal.position.y = y;
+                    bGroup.add(bal);
+                }
+
+                bGroup.position.set(b.x, 0, b.z);
+                scene.add(bGroup);
+            });
+        }
+
+        function buildStadiumFloodlights() {
+            const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            const frameMat = new THREE.MeshLambertMaterial({ color: 0x7c6f36 });
+            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+            [-15.5, 15.5].forEach(xPos => {
+                const tower = new THREE.Group();
+                tower.position.set(xPos, 0, -13.5);
+
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 11.5, 10), poleMat);
+                pole.position.y = 5.75;
+                tower.add(pole);
+
+                const headBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 0.4), frameMat);
+                headBox.position.set(0, 11.6, 0.2);
+                tower.add(headBox);
+
+                for (let i = -2; i <= 2; i++) {
+                    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), bulbMat);
+                    bulb.position.set(i * 0.56, 11.6, 0.42);
+                    tower.add(bulb);
+                    floodlightBulbs.push(bulb);
+                }
+
+                scene.add(tower);
+            });
+        }
+
+        function spawn3DGoalConfetti() {
+            const colors = [0xfacc15, 0x34d399, 0x38bdf8, 0xf43f5e, 0xa855f7];
+            for (let i = 0; i < 45; i++) {
+                const geo = new THREE.BoxGeometry(0.18, 0.18, 0.04);
+                const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+                const p = new THREE.Mesh(geo, mat);
+                p.position.set(
+                    (Math.random() - 0.5) * 6,
+                    1.5 + Math.random() * 2.2,
+                    -9.2 + (Math.random() - 0.5) * 1.5
+                );
+                p.userData = {
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: 2 + Math.random() * 5,
+                    vz: 1 + Math.random() * 4,
+                    rx: Math.random() * 8,
+                    ry: Math.random() * 8,
+                    life: 1.4
+                };
+                scene.add(p);
+                confettiParticles.push(p);
+            }
+        }
+
+        function applyEnvironmentTheme(theme) {
+            if (!scene) return;
+            if (theme === "sunset") {
+                scene.background = new THREE.Color(0xd98a6c);
+                scene.fog.color.setHex(0xd98a6c);
+                hemiLight.color.setHex(0xffe4b5);
+                dirLight.color.setHex(0xffb76b);
+                dirLight.intensity = 1.15;
+            } else if (theme === "day") {
+                scene.background = new THREE.Color(0x2fa8f8);
+                scene.fog.color.setHex(0x5cc7ff);
+                hemiLight.color.setHex(0xffffff);
+                dirLight.color.setHex(0xffffff);
+                dirLight.intensity = 1.25;
+            } else if (theme === "night") {
+                scene.background = new THREE.Color(0x0b1528);
+                scene.fog.color.setHex(0x0b1528);
+                hemiLight.color.setHex(0x93c5fd);
+                dirLight.color.setHex(0xe2e8f0);
+                dirLight.intensity = 0.95;
+            }
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /* -------------------------------------------------------------------
+           4. 60FPS THREE.JS ANIMATION LOOP
+           ------------------------------------------------------------------- */
+        function animateThreeLoop() {
+            requestAnimationFrame(animateThreeLoop);
+            if (!renderer || !scene || !camera) return;
+
+            const dt = Math.min(clock.getDelta(), 0.1);
+            const elapsed = clock.getElapsedTime();
+
+            let targetPos, targetLook;
+            if (cameraState === "menu") {
+                targetPos = new THREE.Vector3(
+                    -12.5 + Math.sin(elapsed * 0.35) * 1.4,
+                    3.1 + Math.cos(elapsed * 0.25) * 0.25,
+                    18.8 + Math.cos(elapsed * 0.3) * 1.1
+                );
+                targetLook = new THREE.Vector3(1.5, 2.5, -9.5);
+            } else {
+                const preset = PLAY_CAM_PRESETS[playCameraPreset];
+                targetPos = preset.pos.clone();
+                targetPos.x += pointerLookOffsetX * 0.65;
+                targetPos.y += pointerLookOffsetY * 0.35;
+                targetLook = preset.look.clone();
+                targetLook.x += pointerLookOffsetX * 1.2;
+                targetLook.y += pointerLookOffsetY * 0.7;
+            }
+
+            currentCamPos.lerp(targetPos, Math.min(1, dt * 3.8));
+            currentCamLook.lerp(targetLook, Math.min(1, dt * 4.5));
+            camera.position.copy(currentCamPos);
+            camera.lookAt(currentCamLook);
+
+            if (keeperBodyGroup) {
+                const ringScale = 1 + Math.sin(elapsed * 5) * 0.08;
+                if (leftGloveRing && rightGloveRing) {
+                    leftGloveRing.scale.set(ringScale, ringScale, 1);
+                    rightGloveRing.scale.set(ringScale, ringScale, 1);
+                }
+
+                if (anim3D.keeperAction === "idle") {
+                    keeperBodyGroup.position.x = THREE.MathUtils.lerp(keeperBodyGroup.position.x, Math.sin(elapsed * 1.8) * 0.35, dt * 6);
+                    keeperBodyGroup.position.y = Math.abs(Math.sin(elapsed * 4.2)) * 0.12;
+                    keeperBodyGroup.rotation.z = THREE.MathUtils.lerp(keeperBodyGroup.position.z, Math.sin(elapsed * 1.8) * -0.05, dt * 6);
+                } else {
+                    const t = Math.min(1, (elapsed - anim3D.keeperActionTime) / 0.42);
+                    const ease = 1 - Math.pow(1 - t, 3);
+                    if (anim3D.keeperAction === "diveRight") {
+                        keeperBodyGroup.position.x = ease * 2.35;
+                        keeperBodyGroup.position.y = Math.sin(ease * Math.PI) * 0.75;
+                        keeperBodyGroup.rotation.z = -ease * 0.85;
+                    } else if (anim3D.keeperAction === "diveLeft") {
+                        keeperBodyGroup.position.x = -ease * 2.35;
+                        keeperBodyGroup.position.y = Math.sin(ease * Math.PI) * 0.75;
+                        keeperBodyGroup.rotation.z = ease * 0.85;
+                    } else if (anim3D.keeperAction === "jumpRight") {
+                        keeperBodyGroup.position.x = ease * 1.45;
+                        keeperBodyGroup.position.y = Math.sin(ease * Math.PI) * 0.95;
+                        keeperBodyGroup.rotation.z = -ease * 0.38;
+                    } else if (anim3D.keeperAction === "jumpLeft") {
+                        keeperBodyGroup.position.x = -ease * 1.45;
+                        keeperBodyGroup.position.y = Math.sin(ease * Math.PI) * 0.95;
+                        keeperBodyGroup.rotation.z = ease * 0.38;
+                    }
+                }
+            }
+
+            if (anim3D.ballFlying && soccerBallMesh) {
+                const u = Math.min(1, (elapsed - anim3D.flightStartTime) / anim3D.flightDuration);
+                const oneMinusU = 1 - u;
+                const pos = new THREE.Vector3()
+                    .addScaledVector(anim3D.startPos, oneMinusU * oneMinusU)
+                    .addScaledVector(anim3D.controlPos, 2 * oneMinusU * u)
+                    .addScaledVector(anim3D.endPos, u * u);
+
+                soccerBallMesh.position.copy(pos);
+                soccerBallMesh.rotation.x -= dt * 16;
+                soccerBallMesh.rotation.y += dt * 12;
+
+                ballShadowMesh.position.set(pos.x, 0.02, pos.z);
+                const shadowScale = Math.max(0.4, 1 - (pos.y - 0.46) * 0.16);
+                ballShadowMesh.scale.set(shadowScale, shadowScale, 1);
+
+                if (u >= 1) {
+                    anim3D.ballFlying = false;
+                    if (anim3D.isGoalShot) {
+                        anim3D.netRippleTime = elapsed;
+                        spawn3DGoalConfetti();
+                    } else {
+                        anim3D.inRebound = true;
+                        anim3D.reboundStartTime = elapsed;
+                    }
+                }
+            } else if (anim3D.inRebound && soccerBallMesh) {
+                const ru = Math.min(1, (elapsed - anim3D.reboundStartTime) / 0.48);
+                soccerBallMesh.position.lerpVectors(anim3D.endPos, anim3D.reboundPos, ru);
+                soccerBallMesh.position.y = Math.max(0.46, anim3D.endPos.y * (1 - ru) + Math.sin(ru * Math.PI) * 0.8);
+                soccerBallMesh.rotation.x += dt * 10;
+                ballShadowMesh.position.set(soccerBallMesh.position.x, 0.02, soccerBallMesh.position.z);
+                if (ru >= 1) anim3D.inRebound = false;
+            }
+
+            if (goalNetMesh && anim3D.netRippleTime > 0) {
+                const nt = elapsed - anim3D.netRippleTime;
+                if (nt < 0.65) {
+                    goalNetMesh.scale.z = 1 + Math.sin(nt * 18) * 0.18 * (1 - nt / 0.65);
+                } else {
+                    goalNetMesh.scale.z = 1;
+                    anim3D.netRippleTime = -1;
+                }
+            }
+
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.position.x += p.userData.vx * dt;
+                p.position.y += p.userData.vy * dt;
+                p.position.z += p.userData.vz * dt;
+                p.userData.vy -= 9.8 * dt;
+                p.rotation.x += p.userData.rx * dt;
+                p.rotation.y += p.userData.ry * dt;
+                p.userData.life -= dt;
+                if (p.userData.life <= 0 || p.position.y < 0) {
+                    scene.remove(p);
+                    confettiParticles.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function cycleCameraAngle() {
+            playSound("tap");
+            playCameraPreset = (playCameraPreset + 1) % PLAY_CAM_PRESETS.length;
+            pointerLookOffsetX = 0;
+            pointerLookOffsetY = 0;
+            document.getElementById("cameraAngleText").textContent = PLAY_CAM_PRESETS[playCameraPreset].name;
+        }
+
+        /* -------------------------------------------------------------------
+           5. CORE GAME STATE & MENU NAVIGATION
+           ------------------------------------------------------------------- */
+        const game = {
+            level: "easy",
+            mode: "solo",
+            durationSec: 180,
+            durationLabel: "Cepat (3 Menit)",
+            envTheme: "sunset",
+            remainingSec: 180,
+            timerInterval: null,
+            running: false,
+            paused: false,
+            kicking: false,
+
+            questionList: [],
+            qIndex: 0,
+            targetWords: [],
+            bankWords: [],
+            placedWords: [],
+
+            activePlayer: 1,
+            players: {
+                1: { name: "Santri 1", score: 0, streak: 0, bestStreak: 0, goals: 0, saved: 0 },
+                2: { name: "Santri 2", score: 0, streak: 0, bestStreak: 0, goals: 0, saved: 0 }
+            }
+        };
+
+        function shuffleList(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function escapeText(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[s]));
+        }
+
+        function updateTitleSummaryPill() {
+            document.getElementById("titleSummaryLevel").textContent = LEVEL_META[game.level].badge.toUpperCase();
+            document.getElementById("titleSummaryMode").textContent = game.mode === "solo" ? "Solo Santri" : "Duel Santri";
+            const mins = Math.round(game.durationSec / 60);
+            document.getElementById("titleSummaryDuration").textContent = `${mins} Menit`;
+        }
+
+        function selectLevel(lvl) {
+            playSound("tap");
+            game.level = lvl;
+            const styles = {
+                easy: "bg-sky-500/20 border-sky-400",
+                medium: "bg-amber-500/20 border-amber-400",
+                hard: "bg-rose-500/20 border-rose-400"
+            };
+            const off = "bg-slate-800/70 border-slate-700 hover:border-slate-500";
+            ["easy", "medium", "hard"].forEach(k => {
+                document.getElementById(`levelBtn-${k}`).className = `p-3 rounded-2xl border-2 text-left transition-all ${k === lvl ? styles[k] : off}`;
+            });
+            updateTitleSummaryPill();
+        }
+
+        function selectMode(m) {
+            playSound("tap");
+            game.mode = m;
+            const on = "bg-amber-500/20 border-amber-400";
+            const off = "bg-slate-800/70 border-slate-700 hover:border-slate-500";
+            document.getElementById("modeBtn-solo").className = `p-2.5 rounded-2xl border-2 text-left transition-all ${m === "solo" ? on : off}`;
+            document.getElementById("modeBtn-duel").className = `p-2.5 rounded-2xl border-2 text-left transition-all ${m === "duel" ? on : off}`;
+            document.getElementById("player2InputBox").classList.toggle("hidden", m !== "duel");
+            updateTitleSummaryPill();
+        }
+
+        function selectDuration(sec, label) {
+            playSound("tap");
+            game.durationSec = sec;
+            game.durationLabel = label;
+            const on = "bg-emerald-500/20 border-emerald-400";
+            const off = "bg-slate-800/70 border-slate-700 hover:border-slate-500";
+            [60, 180, 300].forEach(s => {
+                document.getElementById(`durBtn-${s}`).className = `p-2.5 rounded-2xl border-2 text-center transition-all ${s === sec ? on : off}`;
+            });
+            updateTitleSummaryPill();
+        }
+
+        function selectEnvironmentTheme(theme) {
+            playSound("tap");
+            game.envTheme = theme;
+            const on = "bg-amber-500/20 border-amber-400";
+            const off = "bg-slate-800/70 border-slate-700 hover:border-slate-500";
+            ["sunset", "day", "night"].forEach(t => {
+                document.getElementById(`envBtn-${t}`).className = `p-2.5 rounded-2xl border-2 text-center transition-all ${t === theme ? on : off}`;
+            });
+            applyEnvironmentTheme(theme);
+        }
+
+        function openSettingsModal() {
+            playSound("tap");
+            if (game.running) game.paused = true;
+            document.getElementById("settingsModalOverlay").classList.remove("hidden");
+        }
+
+        function closeSettingsModal() {
+            playSound("tap");
+            document.getElementById("settingsModalOverlay").classList.add("hidden");
+            if (game.running) game.paused = false;
+        }
+
+        function saveSettingsAndPlayNow() {
+            playSound("tap");
+            document.getElementById("settingsModalOverlay").classList.add("hidden");
+            startMatchFromMainMenu();
+        }
+
+        function openHowToPlayModal() {
+            playSound("tap");
+            document.getElementById("howToPlayModalOverlay").classList.remove("hidden");
+        }
+
+        function closeHowToPlayModal() {
+            playSound("tap");
+            document.getElementById("howToPlayModalOverlay").classList.add("hidden");
+        }
+
+        function startMatchFromMainMenu() {
+            getAudioContext();
+            playSound("tap");
+
+            document.getElementById("albaTitleScreen").classList.add("hidden");
+            document.getElementById("gameplayHudWrapper").classList.remove("hidden");
+            document.getElementById("pauseModalOverlay").classList.add("hidden");
+            document.getElementById("endMatchModalOverlay").classList.add("hidden");
+
+            cameraState = "play";
+            pointerLookOffsetX = 0;
+            pointerLookOffsetY = 0;
+
+            startNewMatch();
+        }
+
+        function returnToAlbaTitleScreen() {
+            playSound("tap");
+            game.running = false;
+            game.paused = false;
+            if (game.timerInterval) clearInterval(game.timerInterval);
+
+            document.getElementById("pauseModalOverlay").classList.add("hidden");
+            document.getElementById("endMatchModalOverlay").classList.add("hidden");
+            document.getElementById("settingsModalOverlay").classList.add("hidden");
+            document.getElementById("gameplayHudWrapper").classList.add("hidden");
+            document.getElementById("albaTitleScreen").classList.remove("hidden");
+
+            resetBallAndKeeper3D();
+            cameraState = "menu";
+        }
+
+        function startNewMatch() {
+            const p1Name = (document.getElementById("player1NameInput").value || "Santri 1").trim();
+            const p2Name = (document.getElementById("player2NameInput").value || "Santri 2").trim();
+
+            game.players[1] = { name: p1Name, score: 0, streak: 0, bestStreak: 0, goals: 0, saved: 0 };
+            game.players[2] = { name: p2Name, score: 0, streak: 0, bestStreak: 0, goals: 0, saved: 0 };
+            game.activePlayer = 1;
+            game.qIndex = 0;
+            game.running = true;
+            game.paused = false;
+            game.kicking = false;
+
+            const meta = LEVEL_META[game.level];
+            document.getElementById("headerLevelBadge").textContent = meta.badge;
+            document.getElementById("headerModeBadge").textContent = game.mode === "solo" ? "Solo Santri" : "Duel Santri";
+            document.getElementById("headerGrammarSub").textContent = meta.sub;
+            document.getElementById("headerDurationBadge").textContent = game.durationLabel;
+
+            game.questionList = shuffleList(QUESTIONS_DB[game.level]).slice(0, 20);
+
+            if (game.timerInterval) clearInterval(game.timerInterval);
+            game.remainingSec = game.durationSec;
+            updateTimerUI();
+            game.timerInterval = setInterval(() => {
+                if (game.paused || !game.running) return;
+                game.remainingSec--;
+                updateTimerUI();
+                if (game.remainingSec <= 0) {
+                    clearInterval(game.timerInterval);
+                    triggerEndMatch();
+                }
+            }, 1000);
+
+            startStadiumMusic();
+            loadQuestionRound();
+        }
+
+        function updateTimerUI() {
+            const m = Math.floor(game.remainingSec / 60);
+            const s = game.remainingSec % 60;
+            const display = document.getElementById("headerTimerDisplay");
+            display.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            if (game.remainingSec <= 15) {
+                display.className = "font-mono-timer text-xs sm:text-sm font-extrabold text-rose-400 tracking-widest animate-pulse";
+            } else {
+                display.className = "font-mono-timer text-xs sm:text-sm font-extrabold text-[#38bdf8] tracking-widest";
+            }
+        }
+
+        /* -------------------------------------------------------------------
+           6. QUESTION ROUND & INTERACTIVE ARABIC WORD TILES (RTL)
+           ------------------------------------------------------------------- */
+        function loadQuestionRound() {
+            if (game.qIndex >= game.questionList.length) {
+                triggerEndMatch();
+                return;
+            }
+
+            const currentQ = game.questionList[game.qIndex];
+            game.targetWords = [...currentQ.words];
+
+            let mapped = currentQ.words.map((word, idx) => ({
+                id: `word-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                word,
+                used: false
+            }));
+
+            let scrambled = shuffleList(mapped);
+            if (scrambled.map(item => item.word).join(" ") === currentQ.words.join(" ") && scrambled.length > 1) {
+                [scrambled[0], scrambled[1]] = [scrambled[1], scrambled[0]];
+            }
+
+            game.bankWords = scrambled;
+            game.placedWords = [];
+            game.kicking = false;
+
+            resetBallAndKeeper3D();
+            document.getElementById("shotValidationBanner").classList.add("hidden");
+            document.getElementById("grammarHintDrawer").classList.add("hidden");
+            document.getElementById("grammarChevronIcon").classList.remove("rotate-180");
+            document.getElementById("btnMainKickText").textContent = "TENDANG!";
+
+            document.getElementById("panelSurahBadge").textContent = currentQ.surah;
+            document.getElementById("panelPrevAyatText").textContent = currentQ.prevAyat;
+            document.getElementById("ayatMeaningLabel").textContent = `💡 Arti ayat lanjutan: "${currentQ.meaning}"`;
+            document.getElementById("ayatLatinLabel").textContent = `Cara baca: ${currentQ.latin}`;
+
+            renderBottomPanel();
+        }
+
+        function renderBottomPanel() {
+            const p = game.players[game.activePlayer];
+
+            const modeLabel = document.getElementById("panelModeLabel");
+            const duelPill = document.getElementById("panelDuelScorePill");
+            if (game.mode === "solo") {
+                modeLabel.textContent = "SOLO SANTRI";
+                modeLabel.className = "font-black text-xs sm:text-[13px] tracking-wider uppercase text-slate-100";
+                duelPill.classList.add("hidden");
+            } else {
+                modeLabel.textContent = `GILIRAN: ${p.name.toUpperCase()}`;
+                modeLabel.className = game.activePlayer === 1
+                    ? "font-black text-xs sm:text-[13px] tracking-wider uppercase text-sky-400"
+                    : "font-black text-xs sm:text-[13px] tracking-wider uppercase text-rose-400";
+                duelPill.classList.remove("hidden");
+                duelPill.textContent = `P1: ${game.players[1].score} | P2: ${game.players[2].score}`;
+            }
+
+            document.getElementById("panelQuestionCounter").textContent = `${game.qIndex + 1}/${game.questionList.length}`;
+            document.getElementById("panelScoreValue").textContent = `${p.score} PTS`;
+
+            const streakBadge = document.getElementById("panelStreakBadge");
+            if (p.streak >= 2) {
+                streakBadge.classList.remove("hidden");
+                streakBadge.classList.add("flex");
+                document.getElementById("panelStreakValue").textContent = `${p.streak}x`;
+            } else {
+                streakBadge.classList.add("hidden");
+                streakBadge.classList.remove("flex");
+            }
+
+            const dropzone = document.getElementById("assemblyDropzone");
+            if (game.placedWords.length === 0) {
+                dropzone.innerHTML = `
+                    <div dir="ltr" class="w-full py-1.5 text-center text-slate-400/80 text-xs font-medium flex items-center justify-center gap-1.5 pointer-events-none">
+                        <span>✨</span>
+                        <span>Ketuk atau seret potongan ayat di bawah untuk menyambung (kanan ke kiri)...</span>
+                    </div>
+                `;
+            } else {
+                dropzone.innerHTML = game.placedWords.map((item, idx) => `
+                    <button type="button"
+                            onclick="removeWordFromAssembly(${idx})"
+                            class="word-pill-placed font-arabic px-3.5 py-1 rounded-xl text-white font-bold text-lg sm:text-2xl flex items-center gap-2">
+                        <span>${escapeText(item.word)}</span>
+                    </button>
+                `).join("");
+            }
+
+            const allPlaced = game.placedWords.length === game.targetWords.length;
+            const readyBanner = document.getElementById("allWordsReadyBanner");
+            const bankZone = document.getElementById("scrambledBankZone");
+            const kickBtn = document.getElementById("btnMainKick");
+
+            if (allPlaced) {
+                readyBanner.classList.remove("hidden");
+                bankZone.classList.add("hidden");
+                kickBtn.classList.add("is-ready");
+            } else {
+                readyBanner.classList.add("hidden");
+                bankZone.classList.remove("hidden");
+                kickBtn.classList.remove("is-ready");
+            }
+
+            bankZone.innerHTML = game.bankWords
+                .filter(w => !w.used)
+                .map(w => `
+                    <button type="button"
+                            draggable="true"
+                            ondragstart="onDragBankWord(event, '${w.id}')"
+                            onclick="placeBankWord('${w.id}')"
+                            class="word-pill-bank font-arabic px-3.5 py-1 rounded-xl text-white font-bold text-lg sm:text-2xl">
+                        ${escapeText(w.word)}
+                    </button>
+                `).join("");
+        }
+
+        function placeBankWord(id) {
+            if (game.kicking || game.paused) return;
+            const found = game.bankWords.find(w => w.id === id && !w.used);
+            if (!found) return;
+            playSound("tap");
+            found.used = true;
+            game.placedWords.push({ id: found.id, word: found.word });
+            document.getElementById("shotValidationBanner").classList.add("hidden");
+            renderBottomPanel();
+        }
+
+        function removeWordFromAssembly(index) {
+            if (game.kicking || game.paused) return;
+            const removed = game.placedWords.splice(index, 1)[0];
+            if (removed) {
+                const origin = game.bankWords.find(w => w.id === removed.id);
+                if (origin) origin.used = false;
+                playSound("undo");
+                document.getElementById("shotValidationBanner").classList.add("hidden");
+                renderBottomPanel();
+            }
+        }
+
+        function undoLastPlacedWord() {
+            if (game.kicking || game.paused || game.placedWords.length === 0) return;
+            removeWordFromAssembly(game.placedWords.length - 1);
+        }
+
+        function resetCurrentSentence() {
+            if (game.kicking || game.paused || game.placedWords.length === 0) return;
+            playSound("undo");
+            game.bankWords.forEach(w => (w.used = false));
+            game.placedWords = [];
+            document.getElementById("shotValidationBanner").classList.add("hidden");
+            renderBottomPanel();
+        }
+
+        function onDragBankWord(e, id) {
+            e.dataTransfer.setData("text/plain", id);
+        }
+
+        function onAllowDrop(e) {
+            e.preventDefault();
+        }
+
+        function onDropWordToZone(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text/plain");
+            if (id) placeBankWord(id);
+        }
+
+        function toggleAyatHintDrawer() {
+            document.getElementById("grammarHintDrawer").classList.toggle("hidden");
+            document.getElementById("grammarChevronIcon").classList.toggle("rotate-180");
+        }
+
+        function applyOneWordHint() {
+            if (game.kicking || game.paused) return;
+            let matchCount = 0;
+            while (
+                matchCount < game.placedWords.length &&
+                game.placedWords[matchCount].word === game.targetWords[matchCount]
+            ) {
+                matchCount++;
+            }
+
+            while (game.placedWords.length > matchCount) {
+                const popped = game.placedWords.pop();
+                const orig = game.bankWords.find(w => w.id === popped.id);
+                if (orig) orig.used = false;
+            }
+
+            if (matchCount < game.targetWords.length) {
+                const nextWord = game.targetWords[matchCount];
+                const candidate = game.bankWords.find(w => !w.used && w.word === nextWord);
+                if (candidate) {
+                    candidate.used = true;
+                    game.placedWords.push({ id: candidate.id, word: candidate.word });
+                    playSound("tap");
+                    renderBottomPanel();
+                }
+            }
+        }
+
+        /* -------------------------------------------------------------------
+           7. 3D PENALTY KICK EXECUTION & GOAL/SAVE ANIMATION
+           ------------------------------------------------------------------- */
+        function executePenaltyKick() {
+            if (game.kicking || game.paused) return;
+
+            const validationBar = document.getElementById("shotValidationBanner");
+
+            if (game.placedWords.length < game.targetWords.length) {
+                playSound("save");
+                validationBar.classList.remove("hidden");
+                validationBar.className = "px-3 py-1.5 rounded-lg bg-amber-950/80 border border-amber-500/50 text-[11px] sm:text-xs font-bold text-amber-300";
+                validationBar.textContent = "Susun semua potongan ayat terlebih dahulu sebelum menendang!";
+                const card = document.getElementById("bottomStrikerCard");
+                card.classList.remove("shake-card");
+                void card.offsetWidth;
+                card.classList.add("shake-card");
+                return;
+            }
+
+            game.kicking = true;
+            playSound("kick");
+            document.getElementById("btnMainKickText").textContent = "MENENDANG...";
+
+            const userAnswer = game.placedWords.map(w => w.word).join(" ");
+            const targetAnswer = game.targetWords.join(" ");
+            const isCorrect = userAnswer === targetAnswer;
+
+            const p = game.players[game.activePlayer];
+
+            if (isCorrect) {
+                validationBar.classList.remove("hidden");
+                validationBar.className = "px-3 py-1.5 rounded-lg bg-[#071f1e] border border-emerald-500/50 text-[11px] sm:text-xs font-bold text-[#34d399]";
+                validationBar.textContent = "Masya Allah! Sambungan ayat benar!";
+
+                trigger3DShotAnimation(true);
+
+                setTimeout(() => {
+                    playSound("goal");
+                    p.goals++;
+                    p.streak++;
+                    if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+
+                    const base = LEVEL_META[game.level].baseScore;
+                    const mult = p.streak >= 2 ? Math.min(p.streak, 4) : 1;
+                    const pts = base * mult;
+                    p.score += pts;
+
+                    renderBottomPanel();
+                    showFloatingShotBanner(`GOL! +${pts} PTS`, true);
+                }, 520);
+
+                setTimeout(() => {
+                    if (!game.running) return;
+                    if (game.mode === "duel") {
+                        game.activePlayer = game.activePlayer === 1 ? 2 : 1;
+                    }
+                    game.qIndex++;
+                    loadQuestionRound();
+                }, 1750);
+
+            } else {
+                validationBar.classList.remove("hidden");
+                validationBar.className = "px-3 py-1.5 rounded-lg bg-rose-950/85 border border-rose-500/50 text-[11px] sm:text-xs font-bold text-rose-300";
+                validationBar.textContent = "Susunan ayat belum tepat! Bola ditepis kiper 3D, yuk coba lagi.";
+
+                trigger3DShotAnimation(false);
+
+                setTimeout(() => {
+                    playSound("save");
+                    p.saved++;
+                    p.streak = 0;
+                    renderBottomPanel();
+                    showFloatingShotBanner("DITEPIS KIPER!", false);
+                }, 500);
+
+                setTimeout(() => {
+                    if (!game.running) return;
+                    resetBallAndKeeper3D();
+                    game.bankWords.forEach(w => (w.used = false));
+                    game.placedWords = [];
+                    game.kicking = false;
+                    document.getElementById("btnMainKickText").textContent = "TENDANG!";
+                    if (game.mode === "duel") {
+                        game.activePlayer = game.activePlayer === 1 ? 2 : 1;
+                    }
+                    renderBottomPanel();
+                }, 1600);
+            }
+        }
+
+        function trigger3DShotAnimation(isGoal) {
+            const now = clock ? clock.getElapsedTime() : 0;
+            const side = Math.random() > 0.5 ? 1 : -1;
+
+            anim3D.ballFlying = true;
+            anim3D.inRebound = false;
+            anim3D.flightStartTime = now;
+            anim3D.isGoalShot = isGoal;
+            anim3D.startPos.set(0, 0.46, 7.6);
+
+            if (isGoal) {
+                anim3D.controlPos.set(side * 4.4, 3.6, -1.0);
+                anim3D.endPos.set(side * 3.4, 2.35, -10.8);
+                anim3D.keeperAction = side > 0 ? "diveLeft" : "diveRight";
+                anim3D.keeperActionTime = now;
+            } else {
+                anim3D.controlPos.set(side * 1.2, 2.5, -1.0);
+                anim3D.endPos.set(side * 1.5, 1.85, -8.9);
+                anim3D.reboundPos.set(side * 4.2, 0.46, -3.5);
+                anim3D.keeperAction = side > 0 ? "jumpRight" : "jumpLeft";
+                anim3D.keeperActionTime = now;
+            }
+        }
+
+        function resetBallAndKeeper3D() {
+            anim3D.ballFlying = false;
+            anim3D.inRebound = false;
+            anim3D.keeperAction = "idle";
+            if (soccerBallMesh) {
+                soccerBallMesh.position.set(0, 0.46, 7.6);
+                soccerBallMesh.rotation.set(0, 0, 0);
+            }
+            if (ballShadowMesh) {
+                ballShadowMesh.position.set(0, 0.02, 7.6);
+                ballShadowMesh.scale.set(1, 1, 1);
+            }
+            if (keeperBodyGroup) {
+                keeperBodyGroup.position.set(0, 0, 0);
+                keeperBodyGroup.rotation.set(0, 0, 0);
+            }
+        }
+
+        function showFloatingShotBanner(text, isGoal) {
+            const toast = document.getElementById("shotPopupToast");
+            const inner = document.getElementById("shotPopupInner");
+            inner.textContent = text;
+            inner.className = isGoal
+                ? "px-6 py-2.5 rounded-2xl font-black text-xl sm:text-3xl tracking-wider shadow-2xl border-2 bg-emerald-500 text-slate-950 border-amber-300"
+                : "px-6 py-2.5 rounded-2xl font-black text-xl sm:text-3xl tracking-wider shadow-2xl border-2 bg-rose-600 text-white border-rose-300";
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 1200);
+        }
+
+        /* -------------------------------------------------------------------
+           8. PAUSE, END OF MATCH & LEADERBOARD (LOCALSTORAGE)
+           ------------------------------------------------------------------- */
+        function togglePauseModal() {
+            playSound("tap");
+            game.paused = !game.paused;
+            document.getElementById("pauseModalOverlay").classList.toggle("hidden", !game.paused);
+        }
+
+        function restartCurrentMatch() {
+            playSound("tap");
+            document.getElementById("pauseModalOverlay").classList.add("hidden");
+            document.getElementById("endMatchModalOverlay").classList.add("hidden");
+            startNewMatch();
+        }
+
+        function triggerEndMatch() {
+            game.running = false;
+            if (game.timerInterval) clearInterval(game.timerInterval);
+            stopStadiumMusic();
+
+            const p1 = game.players[1];
+            const p2 = game.players[2];
+
+            recordLeaderboardEntry(p1);
+            if (game.mode === "duel") recordLeaderboardEntry(p2);
+
+            document.getElementById("endMatchBadge").textContent = `Selesai • Level ${LEVEL_META[game.level].badge}`;
+            const titleEl = document.getElementById("endMatchTitle");
+            const statsEl = document.getElementById("endMatchStatsContainer");
+
+            if (game.mode === "solo") {
+                titleEl.textContent = `SKOR AKHIR: ${p1.score} PTS`;
+                statsEl.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                        <div class="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Total Gol</div>
+                            <div class="text-xl font-black text-emerald-400 mt-1">⚽ ${p1.goals}</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Combo</div>
+                            <div class="text-xl font-black text-amber-400 mt-1">🔥 ${p1.bestStreak}x</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Ditepis</div>
+                            <div class="text-xl font-black text-rose-400 mt-1">🧤 ${p1.saved}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                let winner = "PERTANDINGAN SERI!";
+                if (p1.score > p2.score) winner = `🏆 ${p1.name.toUpperCase()} MENANG!`;
+                else if (p2.score > p1.score) winner = `🏆 ${p2.name.toUpperCase()} MENANG!`;
+                titleEl.textContent = winner;
+                statsEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2.5 text-left">
+                        <div class="p-3 rounded-2xl bg-sky-950/40 border border-sky-500/40">
+                            <div class="text-xs font-extrabold text-sky-400">${escapeText(p1.name)}</div>
+                            <div class="text-xl font-black text-white mt-0.5">${p1.score} PTS</div>
+                            <div class="text-[11px] text-slate-400">⚽ ${p1.goals} Gol</div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-rose-950/40 border border-rose-500/40">
+                            <div class="text-xs font-extrabold text-rose-400">${escapeText(p2.name)}</div>
+                            <div class="text-xl font-black text-white mt-0.5">${p2.score} PTS</div>
+                            <div class="text-[11px] text-slate-400">⚽ ${p2.goals} Gol</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById("endMatchModalOverlay").classList.remove("hidden");
+        }
+
+        const LB_KEY = "ayatgol_tpa_scores_v1";
+        let currentLbFilter = "all";
+
+        function loadLeaderboardEntries() {
+            try {
+                const raw = localStorage.getItem(LB_KEY);
+                if (!raw) {
+                    const initial = [
+                        { name: "Ahmad Hafidz", level: "hard", goals: 15, score: 2250 },
+                        { name: "Aisyah Zahra", level: "medium", goals: 14, score: 1750 },
+                        { name: "Fathan Rizqi", level: "easy", goals: 16, score: 1600 }
+                    ];
+                    localStorage.setItem(LB_KEY, JSON.stringify(initial));
+                    return initial;
+                }
+                return JSON.parse(raw);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function recordLeaderboardEntry(player) {
+            if (!player || (player.score === 0 && player.goals === 0)) return;
+            const list = loadLeaderboardEntries();
+            list.push({
+                name: player.name,
+                level: game.level,
+                goals: player.goals,
+                score: player.score
+            });
+            list.sort((a, b) => b.score - a.score);
+            try {
+                localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 25)));
+            } catch (e) {}
+        }
+
+        function openLeaderboardView() {
+            playSound("tap");
+            setLbFilter("all");
+            document.getElementById("leaderboardModalOverlay").classList.remove("hidden");
+        }
+
+        function closeLeaderboardView() {
+            playSound("tap");
+            document.getElementById("leaderboardModalOverlay").classList.add("hidden");
+        }
+
+        function setLbFilter(filter) {
+            currentLbFilter = filter;
+            ["all", "easy", "medium", "hard"].forEach(f => {
+                document.getElementById(`lbTab-${f}`).className = f === filter
+                    ? "px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950"
+                    : "px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white";
+            });
+            renderLeaderboardTable();
+        }
+
+        function renderLeaderboardTable() {
+            const tbody = document.getElementById("leaderboardTableBody");
+            let list = loadLeaderboardEntries();
+            if (currentLbFilter !== "all") {
+                list = list.filter(item => item.level === currentLbFilter);
+            }
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500 font-bold">Belum ada rekor skor.</td></tr>`;
+                return;
+            }
+
+            const badgeMap = {
+                easy: `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] uppercase">Mudah</span>`,
+                medium: `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] uppercase">Sedang</span>`,
+                hard: `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold text-[10px] uppercase">Sulit</span>`
+            };
+
+            tbody.innerHTML = list.map((item, i) => `
+                <tr class="hover:bg-slate-900/50">
+                    <td class="py-2 px-3 text-center font-black ${i === 0 ? "text-amber-400" : "text-slate-400"}">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold text-white">${escapeText(item.name)}</td>
+                    <td class="py-2 px-3 text-center">${badgeMap[item.level] || item.level}</td>
+                    <td class="py-2 px-3 text-center font-bold text-emerald-400">⚽ ${item.goals}</td>
+                    <td class="py-2 px-3 text-right font-black text-amber-300">${item.score} PTS</td>
+                </tr>
+            `).join("");
+        }
+
+        function clearLeaderboardHistory() {
+            playSound("undo");
+            try {
+                localStorage.setItem(LB_KEY, JSON.stringify([]));
+            } catch (e) {}
+            renderLeaderboardTable();
+        }
+
+        window.onload = function () {
+            updateTitleSummaryPill();
+            initThreeWorld();
+            animateThreeLoop();
+        };
+    </script>
+</body>
+</html>
